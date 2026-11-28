@@ -3,86 +3,86 @@
     "2025-06-02",
     "2026-11-27"
   ],
-  "operating_days": 467,
-  "total_orders": 71931,
-  "total_order_lines": 118895,
-  "total_quantity_sold": 212699,
-  "total_revenue": 7477476.0,
-  "average_daily_demand": 455.46,
+  "operating_days": 450,
+  "total_orders": 69482,
+  "total_order_lines": 115024,
+  "total_quantity_sold": 205632,
+  "total_revenue": 7255509.0,
+  "average_daily_demand": 456.96,
   "most_popular_items": {
-    "Tea": 51463,
-    "Dosa": 34644,
-    "Coffee": 29762
+    "Tea": 49532,
+    "Dosa": 34055,
+    "Coffee": 28587
   },
   "least_popular_items": {
-    "Fried Rice": 14449,
-    "Juice": 14036,
-    "Sandwich": 12257
+    "Juice": 13723,
+    "Poori": 13637,
+    "Sandwich": 11700
   },
   "item_total_quantity": {
-    "Tea": 51463,
-    "Dosa": 34644,
-    "Coffee": 29762,
-    "Idli": 21309,
-    "Biryani": 20308,
-    "Poori": 14471,
-    "Fried Rice": 14449,
-    "Juice": 14036,
-    "Sandwich": 12257
+    "Tea": 49532,
+    "Dosa": 34055,
+    "Coffee": 28587,
+    "Idli": 20481,
+    "Biryani": 19870,
+    "Fried Rice": 14047,
+    "Juice": 13723,
+    "Poori": 13637,
+    "Sandwich": 11700
   },
   "item_average_daily_demand": {
-    "Tea": 110.2,
-    "Dosa": 74.18,
-    "Coffee": 63.73,
-    "Idli": 45.63,
-    "Biryani": 43.49,
-    "Poori": 30.99,
-    "Fried Rice": 30.94,
-    "Juice": 30.06,
-    "Sandwich": 26.25
+    "Tea": 110.07,
+    "Dosa": 75.68,
+    "Coffee": 63.53,
+    "Idli": 45.51,
+    "Biryani": 44.16,
+    "Fried Rice": 31.22,
+    "Juice": 30.5,
+    "Poori": 30.3,
+    "Sandwich": 26.0
   },
   "category_quantity": {
-    "Beverages": 95261,
-    "Breakfast": 70424,
-    "Meals": 34757,
-    "Snacks": 12257
+    "Beverages": 91842,
+    "Breakfast": 68173,
+    "Meals": 33917,
+    "Snacks": 11700
   },
   "category_share_pct": {
-    "Beverages": 44.79,
-    "Breakfast": 33.11,
-    "Meals": 16.34,
-    "Snacks": 5.76
+    "Beverages": 44.66,
+    "Breakfast": 33.15,
+    "Meals": 16.49,
+    "Snacks": 5.69
   },
   "weekday_avg_daily_demand": {
-    "Mon": 470.87,
-    "Tue": 469.47,
-    "Wed": 467.41,
-    "Thu": 486.49,
-    "Fri": 516.35,
-    "Sat": 320.43
+    "Mon": 473.01,
+    "Tue": 468.55,
+    "Wed": 472.19,
+    "Thu": 487.95,
+    "Fri": 529.42,
+    "Sat": 309.69
   },
   "weekday_vs_weekend_avg": {
-    "weekday": 482.12,
-    "weekend": 320.43
+    "weekday": 486.41,
+    "weekend": 309.69
   },
   "monthly_total_quantity": {
-    "2025-06": 12242,
-    "2025-07": 12810,
-    "2025-08": 12701,
-    "2025-09": 12950,
-    "2025-10": 13308,
-    "2025-11": 11834,
-    "2025-12": 10803,
-    "2026-01": 12310,
-    "2026-02": 11711,
-    "2026-03": 12852,
-    "2026-04": 12481,
-    "2026-05": 9771,
-    "2026-06": 3775,
-    "2026-07": 12146,
-    "2026-08": 12853,
-    "2026-09": 13152,
-    "2026-10": 13289,
-    "2026-11": 11711
+    "2025-06": 12268,
+    "2025-07": 13323,
+    "2025-08": 11902,
+    "2025-09": 12785,
+    "2025-10": 10612,
+    "2025-11": 11698,
+    "2025-12": 10630,
+    "2026-01": 12789,
+    "2026-02": 11698,
+    "2026-03": 12525,
+    "2026-04": 12311,
+    "2026-05": 10051,
+    "2026-06": 4151,
+    "2026-07": 12204,
+    "2026-08": 12190,
+    "2026-09": 12264,
+    "2026-10": 11674,
+    "2026-11": 10557
   }
 }

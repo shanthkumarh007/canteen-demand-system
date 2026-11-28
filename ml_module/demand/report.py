@@ -53,7 +53,9 @@ def write_prediction_report(prediction: dict, daily: pd.DataFrame,
     md = [
         f"# Next-day demand prediction report\n",
         synthetic,
-        f"- Prediction date: **{date}**",
+        f"- Prediction date: **{date}** "
+        f"(academic period: {prediction.get('academic_period', 'regular')}"
+        f"{' - ' + prediction['academic_event'] if prediction.get('academic_event') else ''})",
         f"- Model: **{prediction['model_name']}** (trained {prediction.get('model_trained_at')})",
         f"- History used up to: {prediction['history_end_date']}",
         f"- Generated: {prediction['generated_at']}\n",

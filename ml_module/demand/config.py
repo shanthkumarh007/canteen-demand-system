@@ -14,6 +14,8 @@ SYNTHETIC_ORDERS_CSV = RAW_DIR / "synthetic_orders.csv"
 DAILY_DEMAND_CSV = PROCESSED_DIR / "daily_demand.csv"
 MODEL_PATH = MODELS_DIR / "demand_model.joblib"
 METADATA_PATH = MODELS_DIR / "model_metadata.json"
+# Semester breaks, exams and holidays (holidays = canteen closed)
+ACADEMIC_CALENDAR_CSV = DATA_DIR / "academic_calendar.csv"
 
 # ---------------------------------------------------------------- data contract
 REQUIRED_COLUMNS = [

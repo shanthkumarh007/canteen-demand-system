@@ -1,12 +1,12 @@
 {
   "model_name": "Random Forest",
-  "trained_at": "2026-11-28T15:52:49",
+  "trained_at": "2026-11-28T16:13:36",
   "data_is_synthetic": true,
   "training_data_range": [
     "2025-06-18",
     "2026-11-27"
   ],
-  "training_rows": 4077,
+  "training_rows": 3924,
   "items": [
     "Biryani",
     "Coffee",
@@ -24,6 +24,10 @@
     "month",
     "day_of_year",
     "is_weekend",
+    "is_semester_break",
+    "is_exam_period",
+    "break_share_last_7",
+    "exam_share_last_7",
     "lag_1",
     "lag_7",
     "lag_14",
@@ -40,56 +44,56 @@
   },
   "selection_metric": "MAE",
   "test_period": [
-    "2026-09-19",
+    "2026-09-12",
     "2026-11-27"
   ],
   "test_metrics": {
     "Random Forest": {
-      "MAE": 11.6993,
-      "RMSE": 15.9064,
-      "R2": 0.78,
-      "WAPE": 0.2099,
-      "CV_MAE_mean": 13.9059,
-      "CV_MAE_std": 1.7675,
-      "Backtest_MAE_mean": 11.7147
+      "MAE": 12.0193,
+      "RMSE": 16.7647,
+      "R2": 0.7611,
+      "WAPE": 0.2195,
+      "CV_MAE_mean": 12.9703,
+      "CV_MAE_std": 2.1995,
+      "Backtest_MAE_mean": 12.0305
     },
     "Linear Regression": {
-      "MAE": 12.1455,
-      "RMSE": 16.0947,
-      "R2": 0.7747,
-      "WAPE": 0.2179,
-      "CV_MAE_mean": 14.906,
-      "CV_MAE_std": 2.6185,
-      "Backtest_MAE_mean": 12.1
+      "MAE": 12.5037,
+      "RMSE": 17.1686,
+      "R2": 0.7494,
+      "WAPE": 0.2283,
+      "CV_MAE_mean": 13.9984,
+      "CV_MAE_std": 3.6176,
+      "Backtest_MAE_mean": 12.486
     },
     "Baseline (7-day avg)": {
-      "MAE": 13.6741,
-      "RMSE": 18.2129,
-      "R2": 0.7116,
-      "WAPE": 0.2453,
-      "CV_MAE_mean": 13.8797,
-      "CV_MAE_std": 1.4487,
-      "Backtest_MAE_mean": 13.674
+      "MAE": 14.6204,
+      "RMSE": 19.9953,
+      "R2": 0.6601,
+      "WAPE": 0.2669,
+      "CV_MAE_mean": 14.0976,
+      "CV_MAE_std": 1.2277,
+      "Backtest_MAE_mean": 14.6202
     }
   },
   "backtest_block_mae": {
     "Baseline (7-day avg)": [
-      15.074,
-      13.614,
-      12.584,
-      13.424
+      13.698,
+      15.335,
+      13.543,
+      15.905
     ],
     "Linear Regression": [
-      13.17,
-      12.606,
-      11.335,
-      11.289
+      11.403,
+      12.657,
+      12.131,
+      13.753
     ],
     "Random Forest": [
-      13.385,
-      11.618,
-      11.285,
-      10.571
+      10.476,
+      12.521,
+      12.451,
+      12.674
     ]
   },
   "min_history_days": 14,

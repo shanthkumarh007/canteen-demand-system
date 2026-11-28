@@ -8,7 +8,8 @@ Every row carries the column ``data_source = "SYNTHETIC"`` and the file is named
 Patterns built in (so the models have something real to learn):
   * per-item base demand and weekday profile (Biryani peaks on Friday, ...)
   * lower Saturday demand, canteen closed on Sunday
-  * semester breaks and exam periods
+  * semester breaks, exam periods and holidays (canteen closed) taken from
+    data/academic_calendar.csv
   * seasonality (Juice up in summer, Tea/Coffee up in winter)
   * mild long-term trends (some items rising, Idli falling)
   * negative-binomial noise
@@ -24,7 +25,7 @@ import argparse
 import numpy as np
 import pandas as pd
 
-from demand import config
+from demand import academic_calendar, config
 
 START_DATE = "2025-06-02"
 END_DATE = "2026-11-27"
@@ -43,9 +44,8 @@ WEEKDAY_PROFILE = {
 # Total trend across the whole period (+0.15 = +15% by the end)
 TREND = {1: 0.15, 4: 0.10, 9: 0.20, 2: -0.12}
 
-# Academic calendar effects (multiplier applied to all items)
-BREAKS = [("2025-12-22", "2026-01-04", 0.35), ("2026-05-25", "2026-07-05", 0.30)]
-EXAMS = [("2025-11-17", "2025-11-29"), ("2026-04-27", "2026-05-16")]
+# Semester breaks / exams / holidays come from data/academic_calendar.csv
+BREAK_MULTIPLIER = 0.32
 
 
 def _season(item_id: int, month: int) -> float:
@@ -56,13 +56,11 @@ def _season(item_id: int, month: int) -> float:
     return 1.0
 
 
-def _period_multiplier(date: pd.Timestamp, item_id: int) -> float:
-    for start, end, mult in BREAKS:
-        if pd.Timestamp(start) <= date <= pd.Timestamp(end):
-            return mult
-    for start, end in EXAMS:
-        if pd.Timestamp(start) <= date <= pd.Timestamp(end):
-            return 1.15 if item_id in (7, 8) else 0.80
+def _period_multiplier(is_break: int, is_exam: int, item_id: int) -> float:
+    if is_break:
+        return BREAK_MULTIPLIER
+    if is_exam:
+        return 1.15 if item_id in (7, 8) else 0.80
     return 1.0
 
 
@@ -71,6 +69,9 @@ def generate_daily_demand(start=START_DATE, end=END_DATE, seed=config.RANDOM_SEE
     rng = np.random.default_rng(seed)
     dates = pd.date_range(start, end, freq="D")
     dates = dates[~dates.dayofweek.isin(list(config.CLOSED_WEEKDAYS))]
+    cal = academic_calendar.load_calendar()
+    dates = dates[~dates.isin(academic_calendar.holiday_dates(cal))]   # canteen closed
+    flags = academic_calendar.period_flags(dates, cal)
     n = len(dates)
     rows = []
     for item_id, base in BASE_DEMAND.items():
@@ -78,7 +79,8 @@ def generate_daily_demand(start=START_DATE, end=END_DATE, seed=config.RANDOM_SEE
         trend = 1 + TREND.get(item_id, 0.0) * np.arange(n) / (n - 1)
         for i, d in enumerate(dates):
             mu = (base * profile[d.dayofweek] * _season(item_id, d.month)
-                  * _period_multiplier(d, item_id) * trend[i])
+                  * _period_multiplier(flags.at[i, "is_semester_break"], flags.at[i, "is_exam_period"], item_id)
+                  * trend[i])
             r = 20.0  # dispersion of negative-binomial noise
             qty = rng.negative_binomial(r, r / (r + mu))
             rows.append((d, item_id, int(qty)))

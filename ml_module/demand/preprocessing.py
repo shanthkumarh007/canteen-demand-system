@@ -12,7 +12,7 @@ from typing import Union
 import numpy as np
 import pandas as pd
 
-from demand import config
+from demand import academic_calendar, config
 
 OrdersSource = Union[str, Path, pd.DataFrame]
 OUTLIER_LINE_QTY = 20  # an order line above this is flagged (not removed)
@@ -118,10 +118,15 @@ def clean_orders(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
 
 
 def operating_days(start, end, observed_dates=None,
-                   closed_weekdays=config.CLOSED_WEEKDAYS) -> pd.DatetimeIndex:
-    """All days in [start, end] the canteen is open, plus any day with orders."""
+                   closed_weekdays=config.CLOSED_WEEKDAYS, holidays=None) -> pd.DatetimeIndex:
+    """All days in [start, end] the canteen is open, plus any day with orders.
+
+    Closed weekdays and calendar holidays are excluded, so they are never
+    counted as "zero demand" days.
+    """
+    holidays = academic_calendar.holiday_dates() if holidays is None else pd.DatetimeIndex(holidays)
     days = pd.date_range(start, end, freq="D")
-    days = days[~days.dayofweek.isin(list(closed_weekdays))]
+    days = days[~days.dayofweek.isin(list(closed_weekdays)) & ~days.isin(holidays)]
     if observed_dates is not None:
         days = days.union(pd.DatetimeIndex(observed_dates).unique())
     return days.sort_values()

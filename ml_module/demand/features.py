@@ -11,15 +11,26 @@ History features
   roll_mean_7   mean of the previous 7 operating days
   roll_mean_14  mean of the previous 14 operating days
   roll_std_7    std-dev of the previous 7 operating days
+
+Academic-calendar features (known in advance -> no leakage)
+  is_semester_break    1 if the date is inside a semester break
+  is_exam_period       1 if the date is inside an exam period
+  break_share_last_7   share of the previous 7 operating days that were break days
+  exam_share_last_7    share of the previous 7 operating days that were exam days
+The two "share" features tell the model when it is at the START or END of a
+break/exam period, i.e. when the recent averages are about to be misleading.
 """
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
 
+from demand import academic_calendar
+
 CALENDAR_FEATURES = ["day_of_week", "day_of_month", "month", "day_of_year", "is_weekend"]
 HISTORY_FEATURES = ["lag_1", "lag_7", "lag_14", "roll_mean_7", "roll_mean_14", "roll_std_7"]
-NUMERIC_FEATURES = CALENDAR_FEATURES + HISTORY_FEATURES
+ACADEMIC_FEATURES = ["is_semester_break", "is_exam_period", "break_share_last_7", "exam_share_last_7"]
+NUMERIC_FEATURES = CALENDAR_FEATURES + ACADEMIC_FEATURES + HISTORY_FEATURES
 CATEGORICAL_FEATURES = ["food_item_name", "food_category"]
 FEATURES = NUMERIC_FEATURES + CATEGORICAL_FEATURES
 TARGET = "quantity"
@@ -45,19 +56,38 @@ def add_history_features(df: pd.DataFrame) -> pd.DataFrame:
     df["roll_mean_14"] = past_g.transform(lambda s: s.rolling(14, min_periods=14).mean())
     df["roll_std_7"] = past_g.transform(lambda s: s.rolling(7, min_periods=7).std())
 
-    # calendar-day lags via self-merge (robust to closed days / gaps)
-    base = df[["food_item_id", "date", "quantity"]]
+    # Calendar-day lags: demand k days earlier. If that day was closed (e.g. a
+    # holiday), use the latest open day before it instead of leaving a gap.
+    base = (df[["food_item_id", "date", "quantity"]].dropna(subset=["quantity"])
+              .sort_values("date"))
     for k in (7, 14):
-        shifted = base.assign(date=base["date"] + pd.Timedelta(days=k)).rename(columns={"quantity": f"lag_{k}"})
-        df = df.merge(shifted, on=["food_item_id", "date"], how="left")
+        probe = df[["food_item_id", "date"]].assign(_ref=df["date"] - pd.Timedelta(days=k))
+        probe = probe.reset_index().sort_values("_ref")
+        hit = pd.merge_asof(probe, base.rename(columns={"date": "_ref", "quantity": f"lag_{k}"}),
+                            on="_ref", by="food_item_id", direction="backward",
+                            tolerance=pd.Timedelta(days=6))
+        df[f"lag_{k}"] = hit.set_index("index")[f"lag_{k}"].reindex(df.index)
     return df
 
 
-def build_features(daily: pd.DataFrame) -> pd.DataFrame:
+def add_academic_features(df: pd.DataFrame, cal=None) -> pd.DataFrame:
+    df = df.sort_values(["food_item_id", "date"]).reset_index(drop=True)
+    flags = academic_calendar.period_flags(df["date"], cal)
+    df["is_semester_break"] = flags["is_semester_break"].to_numpy()
+    df["is_exam_period"] = flags["is_exam_period"].to_numpy()
+    for col, out in (("is_semester_break", "break_share_last_7"), ("is_exam_period", "exam_share_last_7")):
+        past = df.groupby("food_item_id")[col].shift(1)
+        df[out] = past.groupby(df["food_item_id"]).transform(
+            lambda s: s.rolling(7, min_periods=1).mean()).fillna(0.0)
+    return df
+
+
+def build_features(daily: pd.DataFrame, cal=None) -> pd.DataFrame:
     """Features for every (date, item) row of a daily demand table."""
     df = daily.copy()
     df["date"] = pd.to_datetime(df["date"])
     df = add_history_features(df)
+    df = add_academic_features(df, cal)
     df = add_calendar_features(df)
     return df.sort_values(["date", "food_item_id"]).reset_index(drop=True)
 

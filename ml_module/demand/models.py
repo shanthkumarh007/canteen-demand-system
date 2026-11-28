@@ -43,18 +43,18 @@ def _encoder() -> OneHotEncoder:
     return OneHotEncoder(handle_unknown="ignore")
 
 
-def make_linear_regression() -> Pipeline:
+def make_linear_regression(numeric_features=None) -> Pipeline:
     pre = ColumnTransformer([
         ("cat", _encoder(), CATEGORICAL_FEATURES),
-        ("num", StandardScaler(), NUMERIC_FEATURES),
+        ("num", StandardScaler(), numeric_features or NUMERIC_FEATURES),
     ])
     return Pipeline([("prep", pre), ("model", LinearRegression())])
 
 
-def make_random_forest(**params) -> Pipeline:
+def make_random_forest(numeric_features=None, **params) -> Pipeline:
     pre = ColumnTransformer([
         ("cat", _encoder(), CATEGORICAL_FEATURES),
-        ("num", "passthrough", NUMERIC_FEATURES),
+        ("num", "passthrough", numeric_features or NUMERIC_FEATURES),
     ])
     rf = RandomForestRegressor(random_state=config.RANDOM_SEED, n_jobs=-1, **params)
     return Pipeline([("prep", pre), ("model", rf)])

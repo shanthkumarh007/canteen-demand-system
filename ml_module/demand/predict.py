@@ -13,7 +13,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from demand import config
+from demand import academic_calendar, config
 from demand.features import FEATURES, HISTORY_FEATURES, build_features_for_date
 from demand.preprocessing import OrdersSource, preprocess
 
@@ -32,9 +32,11 @@ def load_model(model_path: Path = config.MODEL_PATH) -> dict:
     return bundle
 
 
-def next_operating_day(last_date, closed_weekdays=config.CLOSED_WEEKDAYS) -> pd.Timestamp:
+def next_operating_day(last_date, closed_weekdays=config.CLOSED_WEEKDAYS, holidays=None) -> pd.Timestamp:
+    """First day after ``last_date`` that is not a closed weekday or holiday."""
+    holidays = academic_calendar.holiday_dates() if holidays is None else pd.DatetimeIndex(holidays)
     d = pd.Timestamp(last_date).normalize() + pd.Timedelta(days=1)
-    while d.dayofweek in closed_weekdays:
+    while d.dayofweek in closed_weekdays or d in holidays:
         d += pd.Timedelta(days=1)
     return d
 
@@ -62,6 +64,13 @@ def predict_from_daily(daily: pd.DataFrame, bundle: dict, target_date=None,
     warnings: list[str] = []
     if target.dayofweek in config.CLOSED_WEEKDAYS:
         warnings.append(f"{target:%Y-%m-%d} is a normally closed day; prediction may be unreliable.")
+    cal = academic_calendar.load_calendar()
+    status = academic_calendar.describe_date(target, cal)
+    if status["academic_period"] == "holiday":
+        warnings.append(f"{target:%Y-%m-%d} is a holiday ({status['academic_event']}); the canteen is normally closed.")
+    if cal.empty or target > cal["end_date"].max():
+        warnings.append("Prediction date is beyond the academic calendar; assuming a regular day. "
+                        "Update data/academic_calendar.csv.")
     if not hist.empty and (target - hist["date"].max()).days > 7:
         warnings.append("Latest history is more than 7 days before the prediction date.")
 
@@ -110,6 +119,8 @@ def predict_from_daily(daily: pd.DataFrame, bundle: dict, target_date=None,
     }
     return {
         "prediction_date": target.strftime("%Y-%m-%d"),
+        "academic_period": status["academic_period"],
+        "academic_event": status["academic_event"],
         "history_end_date": None if hist.empty else hist["date"].max().strftime("%Y-%m-%d"),
         "model_name": meta.get("model_name", type(model).__name__),
         "model_trained_at": meta.get("trained_at"),
