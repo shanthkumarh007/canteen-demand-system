@@ -1,0 +1,88 @@
+{
+  "date_range": [
+    "2025-06-02",
+    "2026-11-27"
+  ],
+  "operating_days": 467,
+  "total_orders": 71931,
+  "total_order_lines": 118895,
+  "total_quantity_sold": 212699,
+  "total_revenue": 7477476.0,
+  "average_daily_demand": 455.46,
+  "most_popular_items": {
+    "Tea": 51463,
+    "Dosa": 34644,
+    "Coffee": 29762
+  },
+  "least_popular_items": {
+    "Fried Rice": 14449,
+    "Juice": 14036,
+    "Sandwich": 12257
+  },
+  "item_total_quantity": {
+    "Tea": 51463,
+    "Dosa": 34644,
+    "Coffee": 29762,
+    "Idli": 21309,
+    "Biryani": 20308,
+    "Poori": 14471,
+    "Fried Rice": 14449,
+    "Juice": 14036,
+    "Sandwich": 12257
+  },
+  "item_average_daily_demand": {
+    "Tea": 110.2,
+    "Dosa": 74.18,
+    "Coffee": 63.73,
+    "Idli": 45.63,
+    "Biryani": 43.49,
+    "Poori": 30.99,
+    "Fried Rice": 30.94,
+    "Juice": 30.06,
+    "Sandwich": 26.25
+  },
+  "category_quantity": {
+    "Beverages": 95261,
+    "Breakfast": 70424,
+    "Meals": 34757,
+    "Snacks": 12257
+  },
+  "category_share_pct": {
+    "Beverages": 44.79,
+    "Breakfast": 33.11,
+    "Meals": 16.34,
+    "Snacks": 5.76
+  },
+  "weekday_avg_daily_demand": {
+    "Mon": 470.87,
+    "Tue": 469.47,
+    "Wed": 467.41,
+    "Thu": 486.49,
+    "Fri": 516.35,
+    "Sat": 320.43
+  },
+  "weekday_vs_weekend_avg": {
+    "weekday": 482.12,
+    "weekend": 320.43
+  },
+  "monthly_total_quantity": {
+    "2025-06": 12242,
+    "2025-07": 12810,
+    "2025-08": 12701,
+    "2025-09": 12950,
+    "2025-10": 13308,
+    "2025-11": 11834,
+    "2025-12": 10803,
+    "2026-01": 12310,
+    "2026-02": 11711,
+    "2026-03": 12852,
+    "2026-04": 12481,
+    "2026-05": 9771,
+    "2026-06": 3775,
+    "2026-07": 12146,
+    "2026-08": 12853,
+    "2026-09": 13152,
+    "2026-10": 13289,
+    "2026-11": 11711
+  }
+}

@@ -1,0 +1,25 @@
+feature,importance
+roll_mean_7,0.72115
+food_item_name_Tea,0.06283
+day_of_week,0.0345
+lag_1,0.03324
+roll_mean_14,0.02759
+day_of_year,0.024
+is_weekend,0.02318
+roll_std_7,0.01754
+day_of_month,0.01374
+lag_7,0.01275
+lag_14,0.01272
+food_item_name_Dosa,0.00491
+food_item_name_Coffee,0.00475
+month,0.00215
+food_item_name_Idli,0.00116
+food_item_name_Biryani,0.00072
+food_item_name_Poori,0.00071
+food_category_Breakfast,0.00061
+food_category_Beverages,0.00052
+food_category_Meals,0.00036
+food_item_name_Sandwich,0.00035
+food_category_Snacks,0.00029
+food_item_name_Juice,0.00013
+food_item_name_Fried Rice,0.0001

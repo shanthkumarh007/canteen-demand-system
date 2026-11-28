@@ -1,0 +1,97 @@
+{
+  "model_name": "Random Forest",
+  "trained_at": "2026-11-28T15:52:49",
+  "data_is_synthetic": true,
+  "training_data_range": [
+    "2025-06-18",
+    "2026-11-27"
+  ],
+  "training_rows": 4077,
+  "items": [
+    "Biryani",
+    "Coffee",
+    "Dosa",
+    "Fried Rice",
+    "Idli",
+    "Juice",
+    "Poori",
+    "Sandwich",
+    "Tea"
+  ],
+  "features": [
+    "day_of_week",
+    "day_of_month",
+    "month",
+    "day_of_year",
+    "is_weekend",
+    "lag_1",
+    "lag_7",
+    "lag_14",
+    "roll_mean_7",
+    "roll_mean_14",
+    "roll_std_7",
+    "food_item_name",
+    "food_category"
+  ],
+  "random_forest_params": {
+    "max_depth": 12,
+    "min_samples_leaf": 5,
+    "n_estimators": 200
+  },
+  "selection_metric": "MAE",
+  "test_period": [
+    "2026-09-19",
+    "2026-11-27"
+  ],
+  "test_metrics": {
+    "Random Forest": {
+      "MAE": 11.6993,
+      "RMSE": 15.9064,
+      "R2": 0.78,
+      "WAPE": 0.2099,
+      "CV_MAE_mean": 13.9059,
+      "CV_MAE_std": 1.7675,
+      "Backtest_MAE_mean": 11.7147
+    },
+    "Linear Regression": {
+      "MAE": 12.1455,
+      "RMSE": 16.0947,
+      "R2": 0.7747,
+      "WAPE": 0.2179,
+      "CV_MAE_mean": 14.906,
+      "CV_MAE_std": 2.6185,
+      "Backtest_MAE_mean": 12.1
+    },
+    "Baseline (7-day avg)": {
+      "MAE": 13.6741,
+      "RMSE": 18.2129,
+      "R2": 0.7116,
+      "WAPE": 0.2453,
+      "CV_MAE_mean": 13.8797,
+      "CV_MAE_std": 1.4487,
+      "Backtest_MAE_mean": 13.674
+    }
+  },
+  "backtest_block_mae": {
+    "Baseline (7-day avg)": [
+      15.074,
+      13.614,
+      12.584,
+      13.424
+    ],
+    "Linear Regression": [
+      13.17,
+      12.606,
+      11.335,
+      11.289
+    ],
+    "Random Forest": [
+      13.385,
+      11.618,
+      11.285,
+      10.571
+    ]
+  },
+  "min_history_days": 14,
+  "sklearn_version": "1.6.1"
+}

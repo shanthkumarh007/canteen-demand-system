@@ -1,0 +1,14 @@
+feature,importance
+roll_mean_7,13.60297
+lag_1,2.20135
+food_item_name,1.35919
+day_of_week,1.20816
+is_weekend,0.97147
+roll_mean_14,0.43642
+roll_std_7,0.1769
+lag_7,0.0618
+lag_14,0.04618
+food_category,0.04577
+day_of_year,0.03507
+month,-0.00148
+day_of_month,-0.03936

@@ -1,0 +1,10 @@
+food_item_id,food_item_name,food_category,predicted_quantity,same_weekday_avg,recent_7day_avg,trend,method,prediction_date,model_name,record_type
+7,Tea,Beverages,121,103.5,113.71,increasing,model,2026-11-28,Random Forest,PREDICTED
+1,Dosa,Breakfast,59,43.75,81.0,increasing,model,2026-11-28,Random Forest,PREDICTED
+8,Coffee,Beverages,55,47.5,82.29,increasing,model,2026-11-28,Random Forest,PREDICTED
+2,Idli,Breakfast,30,27.25,41.14,increasing,model,2026-11-28,Random Forest,PREDICTED
+3,Poori,Breakfast,30,28.5,41.57,stable,model,2026-11-28,Random Forest,PREDICTED
+4,Biryani,Meals,30,33.75,55.29,decreasing,model,2026-11-28,Random Forest,PREDICTED
+5,Fried Rice,Meals,30,23.25,40.71,increasing,model,2026-11-28,Random Forest,PREDICTED
+9,Juice,Beverages,19,16.25,33.14,increasing,model,2026-11-28,Random Forest,PREDICTED
+6,Sandwich,Snacks,17,14.75,30.0,increasing,model,2026-11-28,Random Forest,PREDICTED

@@ -1,0 +1,18 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
+
+# Secrets (backend config)
+.env
+
+# ML: regenerate locally with `python -m demand.train`
+ml_module/models/*.joblib
+ml_module/data/processed/

@@ -1,0 +1,131 @@
+{
+  "prediction_date": "2026-11-28",
+  "history_end_date": "2026-11-27",
+  "model_name": "Random Forest",
+  "model_trained_at": "2026-11-28T15:52:49",
+  "generated_at": "2026-11-28T15:52:50",
+  "data_is_synthetic": true,
+  "predictions": [
+    {
+      "food_item_id": 1,
+      "food_item_name": "Dosa",
+      "food_category": "Breakfast",
+      "history_days": 467,
+      "predicted_quantity": 59,
+      "method": "model",
+      "recent_7day_avg": 81.0,
+      "same_weekday_avg": 43.75,
+      "trend": "increasing"
+    },
+    {
+      "food_item_id": 2,
+      "food_item_name": "Idli",
+      "food_category": "Breakfast",
+      "history_days": 467,
+      "predicted_quantity": 30,
+      "method": "model",
+      "recent_7day_avg": 41.14,
+      "same_weekday_avg": 27.25,
+      "trend": "increasing"
+    },
+    {
+      "food_item_id": 3,
+      "food_item_name": "Poori",
+      "food_category": "Breakfast",
+      "history_days": 467,
+      "predicted_quantity": 30,
+      "method": "model",
+      "recent_7day_avg": 41.57,
+      "same_weekday_avg": 28.5,
+      "trend": "stable"
+    },
+    {
+      "food_item_id": 4,
+      "food_item_name": "Biryani",
+      "food_category": "Meals",
+      "history_days": 467,
+      "predicted_quantity": 30,
+      "method": "model",
+      "recent_7day_avg": 55.29,
+      "same_weekday_avg": 33.75,
+      "trend": "decreasing"
+    },
+    {
+      "food_item_id": 5,
+      "food_item_name": "Fried Rice",
+      "food_category": "Meals",
+      "history_days": 467,
+      "predicted_quantity": 30,
+      "method": "model",
+      "recent_7day_avg": 40.71,
+      "same_weekday_avg": 23.25,
+      "trend": "increasing"
+    },
+    {
+      "food_item_id": 6,
+      "food_item_name": "Sandwich",
+      "food_category": "Snacks",
+      "history_days": 467,
+      "predicted_quantity": 17,
+      "method": "model",
+      "recent_7day_avg": 30.0,
+      "same_weekday_avg": 14.75,
+      "trend": "increasing"
+    },
+    {
+      "food_item_id": 7,
+      "food_item_name": "Tea",
+      "food_category": "Beverages",
+      "history_days": 467,
+      "predicted_quantity": 121,
+      "method": "model",
+      "recent_7day_avg": 113.71,
+      "same_weekday_avg": 103.5,
+      "trend": "increasing"
+    },
+    {
+      "food_item_id": 8,
+      "food_item_name": "Coffee",
+      "food_category": "Beverages",
+      "history_days": 467,
+      "predicted_quantity": 55,
+      "method": "model",
+      "recent_7day_avg": 82.29,
+      "same_weekday_avg": 47.5,
+      "trend": "increasing"
+    },
+    {
+      "food_item_id": 9,
+      "food_item_name": "Juice",
+      "food_category": "Beverages",
+      "history_days": 467,
+      "predicted_quantity": 19,
+      "method": "model",
+      "recent_7day_avg": 33.14,
+      "same_weekday_avg": 16.25,
+      "trend": "increasing"
+    }
+  ],
+  "summary": {
+    "most_demanded": "Tea",
+    "least_demanded": "Sandwich",
+    "total_predicted_quantity": 391,
+    "increasing": [
+      "Dosa",
+      "Idli",
+      "Fried Rice",
+      "Sandwich",
+      "Tea",
+      "Coffee",
+      "Juice"
+    ],
+    "decreasing": [
+      "Biryani"
+    ],
+    "stable": [
+      "Poori"
+    ],
+    "trend_basis": "prediction vs same-weekday average of last 4 weeks (+/-10%)"
+  },
+  "warnings": []
+}
