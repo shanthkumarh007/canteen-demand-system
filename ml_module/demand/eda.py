@@ -11,9 +11,9 @@ def compute_eda(clean: pd.DataFrame, daily: pd.DataFrame) -> dict:
     d = daily.dropna(subset=["quantity"]).copy()
     d["date"] = pd.to_datetime(d["date"])
     per_day_total = d.groupby("date")["quantity"].sum()
-    item_tot = d.groupby("food_item_name")["quantity"].sum().sort_values(ascending=False)
-    item_avg = d.groupby("food_item_name")["quantity"].mean().sort_values(ascending=False)
-    cat = d.groupby("food_category")["quantity"].sum().sort_values(ascending=False)
+    item_tot = d.groupby("item_name")["quantity"].sum().sort_values(ascending=False)
+    item_avg = d.groupby("item_name")["quantity"].mean().sort_values(ascending=False)
+    cat = d.groupby("category")["quantity"].sum().sort_values(ascending=False)
     is_weekend = per_day_total.index.dayofweek >= 5
     monthly = per_day_total.resample("MS").sum()
     weekday_avg = per_day_total.groupby(per_day_total.index.dayofweek).mean()
@@ -24,7 +24,7 @@ def compute_eda(clean: pd.DataFrame, daily: pd.DataFrame) -> dict:
         "total_orders": int(clean["order_id"].nunique()),
         "total_order_lines": int(len(clean)),
         "total_quantity_sold": int(d["quantity"].sum()),
-        "total_revenue": float(clean["total_price"].sum()),
+        "total_revenue": float(clean["line_total"].sum()) if "line_total" in clean.columns else None,
         "average_daily_demand": round(float(per_day_total.mean()), 2),
         "most_popular_items": item_tot.head(3).astype(int).to_dict(),
         "least_popular_items": item_tot.tail(3).astype(int).to_dict(),

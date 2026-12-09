@@ -1,34 +1,42 @@
 {
-  "rows_in": 122605,
-  "invalid_dates_removed": 20,
-  "missing_item_removed": 0,
+  "rows_in": 132754,
+  "orphan_lines_removed": 66,
+  "invalid_dates_removed": 15,
+  "incomplete_day_rows_removed": 0,
+  "as_of_date": "2026-12-09",
+  "missing_menu_item_id_removed": 0,
   "missing_values_filled": {
-    "food_item_name": 246,
-    "food_category": 244,
-    "unit_price": 0
+    "item_name": 264,
+    "category": 265
   },
-  "exact_duplicates_removed": 367,
-  "order_item_duplicates_removed": 0,
-  "missing_quantity_removed": 122,
-  "invalid_quantity_removed": 122,
+  "duplicate_records_removed": 397,
+  "missing_quantity_removed": 132,
+  "invalid_quantity_removed": 132,
   "outlier_lines_flagged": 0,
   "status_counts": {
-    "completed": 115024,
-    "cancelled": 6937,
-    "pending": 13
+    "delivered": 124705,
+    "cancelled": 7258,
+    "in_preparation": 27,
+    "pending": 13,
+    "ready": 9
   },
-  "non_fulfilled_removed": 6950,
-  "rows_out": 115024,
-  "orders_out": 69482,
+  "cancelled_removed": 7258,
+  "unknown_status_removed": 0,
+  "rows_out": 124754,
+  "orders_out": 69528,
   "date_range": [
     "2025-06-02",
     "2026-11-27"
   ],
-  "n_items": 9,
+  "n_items": 10,
   "data_is_synthetic": true,
   "assume_complete_period": true,
   "operating_days": 450,
-  "daily_rows": 4050,
+  "daily_rows": 4058,
   "zero_demand_days_filled": 0,
-  "unknown_demand_days": 0
+  "unknown_demand_days": 0,
+  "menu_items": 11,
+  "menu_items_without_history": [
+    "6295a6d1055ae96f9d037759"
+  ]
 }

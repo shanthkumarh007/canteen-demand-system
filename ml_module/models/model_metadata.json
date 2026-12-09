@@ -1,22 +1,54 @@
 {
   "model_name": "Random Forest",
-  "trained_at": "2026-11-28T16:13:36",
+  "trained_at": "2026-12-09T23:45:38",
   "data_is_synthetic": true,
   "training_data_range": [
     "2025-06-18",
     "2026-11-27"
   ],
   "training_rows": 3924,
+  "metrics_note": "Metrics were computed on SYNTHETIC demo data and are NOT real-world accuracy.",
   "items": [
-    "Biryani",
-    "Coffee",
-    "Dosa",
-    "Fried Rice",
-    "Idli",
-    "Juice",
-    "Poori",
-    "Sandwich",
-    "Tea"
+    {
+      "menu_item_id": "b132c787ffd0cdf02a4d9468",
+      "item_name": "Biryani"
+    },
+    {
+      "menu_item_id": "9229d4af1d68a79e80233bee",
+      "item_name": "Coffee"
+    },
+    {
+      "menu_item_id": "6e5038d711f2ee8326c79c3a",
+      "item_name": "Dosa"
+    },
+    {
+      "menu_item_id": "3185199301c62455b8473169",
+      "item_name": "Fried Rice"
+    },
+    {
+      "menu_item_id": "a8d103f753ee50d4f81aa410",
+      "item_name": "Idli"
+    },
+    {
+      "menu_item_id": "0abb2a0888b97b5ba08bc3f7",
+      "item_name": "Juice"
+    },
+    {
+      "menu_item_id": "547a1a468375fbd1fd47ba61",
+      "item_name": "Pav Bhaji"
+    },
+    {
+      "menu_item_id": "7300529d564642c76e61890c",
+      "item_name": "Poori"
+    },
+    {
+      "menu_item_id": "ef95984dd0fa18483915cc53",
+      "item_name": "Sandwich"
+    },
+    {
+      "menu_item_id": "cf358d090496f84359c11661",
+      "item_name": "Tea"
+    }
   ],
   "features": [
     "day_of_week",
@@ -34,66 +66,76 @@
     "roll_mean_7",
     "roll_mean_14",
     "roll_std_7",
-    "food_item_name",
-    "food_category"
+    "menu_item_id",
+    "category"
   ],
   "random_forest_params": {
     "max_depth": 12,
     "min_samples_leaf": 5,
     "n_estimators": 200
   },
-  "selection_metric": "MAE",
+  "selection_metric": "CV_MAE_mean (time-series cross-validation MAE)",
+  "validation_metrics": {
+    "CV_MAE_mean": 12.9546,
+    "CV_MAE_std": 2.1787
+  },
+  "test_metrics_selected": {
+    "MAE": 12.0504,
+    "RMSE": 16.7567,
+    "WAPE": 0.2202,
+    "R2": 0.7618
+  },
   "test_period": [
     "2026-09-12",
     "2026-11-27"
   ],
   "test_metrics": {
     "Random Forest": {
-      "MAE": 12.0193,
-      "RMSE": 16.7647,
-      "R2": 0.7611,
-      "WAPE": 0.2195,
-      "CV_MAE_mean": 12.9703,
-      "CV_MAE_std": 2.1995,
-      "Backtest_MAE_mean": 12.0305
+      "MAE": 12.0504,
+      "RMSE": 16.7567,
+      "R2": 0.7618,
+      "WAPE": 0.2202,
+      "CV_MAE_mean": 12.9546,
+      "CV_MAE_std": 2.1787,
+      "Backtest_MAE_mean": 12.023
     },
     "Linear Regression": {
-      "MAE": 12.5037,
-      "RMSE": 17.1686,
-      "R2": 0.7494,
-      "WAPE": 0.2283,
-      "CV_MAE_mean": 13.9984,
-      "CV_MAE_std": 3.6176,
+      "MAE": 12.5047,
+      "RMSE": 17.184,
+      "R2": 0.7495,
+      "WAPE": 0.2285,
+      "CV_MAE_mean": 14.015,
+      "CV_MAE_std": 3.6801,
       "Backtest_MAE_mean": 12.486
     },
     "Baseline (7-day avg)": {
-      "MAE": 14.6204,
-      "RMSE": 19.9953,
-      "R2": 0.6601,
-      "WAPE": 0.2669,
-      "CV_MAE_mean": 14.0976,
-      "CV_MAE_std": 1.2277,
-      "Backtest_MAE_mean": 14.6202
+      "MAE": 14.6434,
+      "RMSE": 20.0073,
+      "R2": 0.6605,
+      "WAPE": 0.2675,
+      "CV_MAE_mean": 14.0884,
+      "CV_MAE_std": 1.2296,
+      "Backtest_MAE_mean": 14.6432
     }
   },
   "backtest_block_mae": {
     "Baseline (7-day avg)": [
-      13.698,
-      15.335,
-      13.543,
-      15.905
+      13.79,
+      15.323,
+      13.546,
+      15.914
     ],
     "Linear Regression": [
-      11.403,
-      12.657,
-      12.131,
-      13.753
+      11.419,
+      12.662,
+      12.185,
+      13.678
     ],
     "Random Forest": [
-      10.476,
-      12.521,
-      12.451,
-      12.674
+      10.55,
+      12.367,
+      12.492,
+      12.683
     ]
   },
   "min_history_days": 14,

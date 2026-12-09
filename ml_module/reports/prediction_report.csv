@@ -1,10 +1,12 @@
-food_item_id,food_item_name,food_category,predicted_quantity,same_weekday_avg,recent_7day_avg,trend,method,prediction_date,model_name,record_type
-7,Tea,Beverages,96,92.5,136.0,stable,model,2026-11-28,Random Forest,PREDICTED
-1,Dosa,Breakfast,54,51.0,84.43,stable,model,2026-11-28,Random Forest,PREDICTED
-8,Coffee,Beverages,50,37.0,70.43,increasing,model,2026-11-28,Random Forest,PREDICTED
-2,Idli,Breakfast,38,30.0,51.86,increasing,model,2026-11-28,Random Forest,PREDICTED
-4,Biryani,Meals,32,38.5,52.29,decreasing,model,2026-11-28,Random Forest,PREDICTED
-5,Fried Rice,Meals,21,18.0,32.86,increasing,model,2026-11-28,Random Forest,PREDICTED
-6,Sandwich,Snacks,21,16.5,36.71,increasing,model,2026-11-28,Random Forest,PREDICTED
-3,Poori,Breakfast,20,21.25,31.86,stable,model,2026-11-28,Random Forest,PREDICTED
-9,Juice,Beverages,19,15.75,28.43,increasing,model,2026-11-28,Random Forest,PREDICTED
+menu_item_id,item_name,category,predicted_next_day_quantity,same_weekday_avg,recent_7day_avg,trend,model_name,prediction_date,record_type
+cf358d090496f84359c11661,Tea,Beverages,95,94.0,135.86,stable,Random Forest,2026-11-28,PREDICTED
+6e5038d711f2ee8326c79c3a,Dosa,Breakfast,53,51.0,84.43,stable,Random Forest,2026-11-28,PREDICTED
+9229d4af1d68a79e80233bee,Coffee,Beverages,49,37.25,70.29,increasing,Random Forest,2026-11-28,PREDICTED
+a8d103f753ee50d4f81aa410,Idli,Breakfast,38,30.0,51.86,increasing,Random Forest,2026-11-28,PREDICTED
+b132c787ffd0cdf02a4d9468,Biryani,Meals,32,38.25,52.29,decreasing,Random Forest,2026-11-28,PREDICTED
+6295a6d1055ae96f9d037759,Masala Puri,Snacks,29,,,new,Fallback - category average,2026-11-28,PREDICTED
+3185199301c62455b8473169,Fried Rice,Meals,22,18.0,33.14,increasing,Random Forest,2026-11-28,PREDICTED
+547a1a468375fbd1fd47ba61,Pav Bhaji,Snacks,22,22.0,22.43,stable,Fallback - recent average,2026-11-28,PREDICTED
+7300529d564642c76e61890c,Poori,Breakfast,20,20.5,31.57,stable,Random Forest,2026-11-28,PREDICTED
+ef95984dd0fa18483915cc53,Sandwich,Snacks,20,17.0,36.29,increasing,Random Forest,2026-11-28,PREDICTED
+0abb2a0888b97b5ba08bc3f7,Juice,Beverages,18,15.75,28.29,increasing,Random Forest,2026-11-28,PREDICTED

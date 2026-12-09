@@ -20,7 +20,7 @@ from demand import config, eda, models, visualize as viz
 from demand.evaluation import (chronological_split, date_block_splits, per_item_metrics,
                                regression_metrics, select_best)
 from demand.features import FEATURES, TARGET, training_frame
-from demand.preprocessing import preprocess, save_summary
+from demand.preprocessing import DataValidationError, preprocess, save_summary
 from demand.report import markdown_table
 
 BACKTEST_BLOCKS = 4
@@ -65,7 +65,7 @@ def rolling_backtest(frame: pd.DataFrame, test_start, rf_params: dict) -> dict:
     return {k: [round(v, 3) for v in vals] for k, vals in out.items()}
 
 
-def run_training(data_source=config.SYNTHETIC_ORDERS_CSV, make_plots: bool = True,
+def run_training(data_source=config.SYNTHETIC_DIR, menu=None, as_of=None, make_plots: bool = True,
                  model_path=config.MODEL_PATH, metadata_path=config.METADATA_PATH,
                  reports_dir=config.REPORTS_DIR, test_days: int = config.TEST_DAYS,
                  cv_splits: int = config.CV_SPLITS, verbose: bool = True,
@@ -75,7 +75,7 @@ def run_training(data_source=config.SYNTHETIC_ORDERS_CSV, make_plots: bool = Tru
     fig_dir = reports_dir / "figures"
 
     # 1. preprocessing
-    clean, daily, prep_summary = preprocess(data_source)
+    clean, daily, prep_summary = preprocess(data_source, menu=menu, as_of=as_of)
     if daily_out is not None:
         daily_out.parent.mkdir(parents=True, exist_ok=True)
         daily.to_csv(daily_out, index=False)
@@ -94,6 +94,12 @@ def run_training(data_source=config.SYNTHETIC_ORDERS_CSV, make_plots: bool = Tru
 
     # 3. features + chronological split
     frame = training_frame(daily)
+    needed = test_days + (cv_splits + 1) * 5
+    if frame["date"].nunique() < needed:
+        raise DataValidationError(
+            f"Not enough history to train: {frame['date'].nunique()} usable operating days, need at least "
+            f"{needed} (plus {config.MIN_HISTORY_DAYS} days for lag features). Keep the current model "
+            "or pass a smaller test_days.")
     train, test = chronological_split(frame, test_days)
     test_start = test["date"].min()
     log(f"[3/6] Features: {len(frame):,} rows | train {train['date'].min():%Y-%m-%d}..{train['date'].max():%Y-%m-%d}"
@@ -115,18 +121,20 @@ def run_training(data_source=config.SYNTHETIC_ORDERS_CSV, make_plots: bool = Tru
     comparison = pd.DataFrame(rows)
     backtest = rolling_backtest(frame, test_start, rf_params)
     comparison["Backtest_MAE_mean"] = comparison["model"].map(lambda n: float(np.mean(backtest[n])))
-    best = select_best(comparison, "MAE")
-    comparison = comparison.sort_values("MAE").reset_index(drop=True)
+    # choose on VALIDATION (time-series CV) MAE; the hold-out test is the final check
+    best = select_best(comparison, "CV_MAE_mean")
+    comparison = comparison.sort_values("CV_MAE_mean").reset_index(drop=True)
     comparison.round(4).to_csv(reports_dir / "model_comparison.csv", index=False)
     (reports_dir / "model_comparison.md").write_text(
         f"# Model comparison ({tag} data)\n\nChronological hold-out: last {test_days} operating days "
-        f"({test_start:%Y-%m-%d} to {test['date'].max():%Y-%m-%d}). Selected by lowest test MAE: "
+        f"({test_start:%Y-%m-%d} to {test['date'].max():%Y-%m-%d}). Selected by lowest validation "
+        f"(time-series CV) MAE: "
         f"**{best}**.\n\n" + markdown_table(comparison.round(3)) + "\n")
-    log("[5/6] Test-set comparison (lower MAE/RMSE is better):")
+    log("[5/6] Model comparison (lower MAE/RMSE is better; selected by CV_MAE_mean):")
     log(comparison.round(3).to_string(index=False))
     log(f"      -> selected model: {best}")
 
-    test_eval = test[["date", "food_item_id", "food_item_name", "quantity"]].copy()
+    test_eval = test[["date", "menu_item_id", "item_name", "quantity"]].copy()
     test_eval["predicted"] = test_preds[best]
     test_eval.to_csv(reports_dir / "test_predictions.csv", index=False)
     item_metrics = per_item_metrics(test_eval)
@@ -166,10 +174,17 @@ def run_training(data_source=config.SYNTHETIC_ORDERS_CSV, make_plots: bool = Tru
         "data_is_synthetic": prep_summary["data_is_synthetic"],
         "training_data_range": [frame["date"].min().strftime("%Y-%m-%d"), frame["date"].max().strftime("%Y-%m-%d")],
         "training_rows": int(len(frame)),
-        "items": sorted(daily["food_item_name"].unique().tolist()),
+        "metrics_note": ("Metrics were computed on SYNTHETIC demo data and are NOT real-world accuracy."
+                         if prep_summary["data_is_synthetic"] else "Metrics computed on real order history."),
+        "items": (daily.drop_duplicates("menu_item_id")[["menu_item_id", "item_name"]]
+                       .sort_values("item_name").to_dict(orient="records")),
         "features": FEATURES,
         "random_forest_params": rf_params,
-        "selection_metric": "MAE",
+        "selection_metric": "CV_MAE_mean (time-series cross-validation MAE)",
+        "validation_metrics": {k: round(float(v), 4) for k, v in
+                               comparison.set_index("model").loc[best, ["CV_MAE_mean", "CV_MAE_std"]].items()},
+        "test_metrics_selected": {k: round(float(v), 4) for k, v in
+                                  comparison.set_index("model").loc[best, ["MAE", "RMSE", "WAPE", "R2"]].items()},
         "test_period": [test_start.strftime("%Y-%m-%d"), test["date"].max().strftime("%Y-%m-%d")],
         "test_metrics": comparison.set_index("model").round(4).to_dict(orient="index"),
         "backtest_block_mae": backtest,
@@ -186,7 +201,8 @@ def run_training(data_source=config.SYNTHETIC_ORDERS_CSV, make_plots: bool = Tru
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="Train and compare demand models")
-    p.add_argument("--data", default=str(config.SYNTHETIC_ORDERS_CSV), help="order-line CSV")
+    p.add_argument("--data", default=str(config.SYNTHETIC_DIR),
+                   help="folder with orders.csv/order_items.csv/menu_items.csv, or an order-line CSV")
     p.add_argument("--no-plots", action="store_true")
     args = p.parse_args(argv)
     run_training(args.data, make_plots=not args.no_plots)

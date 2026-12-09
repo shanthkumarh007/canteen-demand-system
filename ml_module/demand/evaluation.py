@@ -30,9 +30,9 @@ def regression_metrics(y_true, y_pred) -> dict:
 
 def per_item_metrics(df: pd.DataFrame, pred_col: str = "predicted") -> pd.DataFrame:
     rows = []
-    for name, g in df.groupby("food_item_name"):
+    for name, g in df.groupby("item_name"):
         m = regression_metrics(g["quantity"], g[pred_col])
-        rows.append({"food_item_name": name, **m, "mean_actual": float(g["quantity"].mean())})
+        rows.append({"item_name": name, **m, "mean_actual": float(g["quantity"].mean())})
     return pd.DataFrame(rows).sort_values("MAE").reset_index(drop=True)
 
 

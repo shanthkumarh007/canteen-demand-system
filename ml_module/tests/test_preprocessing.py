@@ -2,64 +2,90 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from demand import config
-from demand.preprocessing import DataValidationError, aggregate_daily, clean_orders, preprocess
+from demand.mongo_input import DataValidationError, normalize_menu
+from demand.preprocessing import aggregate_daily, clean_orders, preprocess
 
-
-def _orders(rows):
-    cols = config.REQUIRED_COLUMNS
-    return pd.DataFrame(rows, columns=cols)
-
-
-BASE = [
-    (1, "2026-03-02", 1, "Dosa", "Breakfast", 2, 40, 80, "completed"),
-    (1, "2026-03-02", 1, "Dosa", "Breakfast", 2, 40, 80, "completed"),    # exact duplicate
-    (2, "2026-03-02", 2, "Idli", "Breakfast", 3, 30, 90, "cancelled"),    # not demand
-    (3, "2026-03-02", 2, np.nan, None, -1, 30, -30, "completed"),         # invalid qty
-    (4, "bad-date", 1, "Dosa", "Breakfast", 1, 40, 40, "completed"),      # invalid date
-    (5, "2026-03-04", 1, "Dosa", "Breakfast", 5, 40, 200, "Completed "),  # status casing
-    (6, "2026-03-04", 2, None, None, 1, 30, 30, "completed"),             # fill from catalogue
-    (7, "2026-03-04", 1, "Dosa", "Breakfast", np.nan, 40, 0, "completed"),  # missing qty
+DOSA, TEA, IDLI = "d" * 24, "t" * 24, "i" * 24
+MENU = normalize_menu([
+    {"_id": DOSA, "name": "Masala Dosa", "category": "Breakfast", "is_available": True},
+    {"_id": TEA, "name": "Tea", "category": "Beverages", "is_available": True},
+    {"_id": IDLI, "name": "Idli", "category": "Breakfast", "is_available": False},
+])
+COLS = ["order_item_id", "order_id", "created_at", "status", "menu_item_id", "item_name", "category", "quantity"]
+# created_at is UTC (as MongoDB stores it); 04:00 UTC = 09:30 IST same day
+ROWS = [
+    ("L1", "o1", "2026-03-02T04:00:00", "delivered", DOSA, "Dosa", "Breakfast", 2),
+    ("L2", "o1", "2026-03-02T04:00:00", "delivered", DOSA, "Dosa", "Breakfast", 1),   # same item twice -> summed
+    ("L2", "o1", "2026-03-02T04:00:00", "delivered", DOSA, "Dosa", "Breakfast", 1),   # same document twice -> duplicate
+    ("L3", "o2", "2026-03-02T05:00:00", "cancelled", TEA, "Tea", "Beverages", 3),     # not demand
+    ("L4", "o3", "2026-03-02T05:00:00", "pending", TEA, None, None, 1),               # demand; names from menu
+    ("L5", "o4", "2026-03-02T06:00:00", "delivered", TEA, "Tea", "Beverages", -1),    # invalid qty
+    ("L6", "o5", "2026-03-02T06:00:00", "delivered", TEA, "Tea", "Beverages", None),  # missing qty
+    ("L7", "o6", None, None, TEA, "Tea", "Beverages", 1),                             # orphan line
+    ("L8", "o7", "2026-03-02T06:00:00", "refunded", TEA, "Tea", "Beverages", 1),      # unknown status
+    ("L9", "o8", "2026-03-04T04:00:00", "in_preparation", DOSA, "Dosa", "Breakfast", 5),
+    ("L10", "o9", "2026-03-04T04:00:00", "delivered", IDLI, "Idli", "Breakfast", 2),
+    ("L11", "o10", "2026-03-05T04:00:00", "delivered", DOSA, "Dosa", "Breakfast", 4),  # "today" -> incomplete
 ]
+AS_OF = "2026-03-05"
 
 
-def test_clean_removes_bad_rows_and_cancelled():
-    clean, s = clean_orders(_orders(BASE))
-    assert s["exact_duplicates_removed"] == 1
-    assert s["invalid_dates_removed"] == 1
+def _orders(rows=ROWS):
+    return pd.DataFrame(rows, columns=COLS)
+
+
+def test_clean_handles_mongo_order_lines():
+    clean, s = clean_orders(_orders(), MENU, as_of=AS_OF)
+    assert s["orphan_lines_removed"] == 1
+    assert s["duplicate_records_removed"] == 1
     assert s["invalid_quantity_removed"] == 1
     assert s["missing_quantity_removed"] == 1
-    assert s["non_fulfilled_removed"] == 1
-    assert set(clean["order_status"]) == {"completed"}
-    assert clean["quantity"].sum() == 2 + 5 + 1
-    assert clean.loc[clean["order_id"] == 6, "food_item_name"].iloc[0] == "Idli"
+    assert s["cancelled_removed"] == 1
+    assert s["unknown_status_removed"] == 1
+    assert s["incomplete_day_rows_removed"] == 1
+    assert sorted(clean["order_item_id"]) == ["L1", "L10", "L2", "L4", "L9"]
+    assert set(clean.loc[clean["menu_item_id"] == DOSA, "item_name"]) == {"Masala Dosa"}  # menu name wins
+    assert clean.loc[clean["order_item_id"] == "L4", "category"].iloc[0] == "Beverages"
 
 
-def test_missing_columns_raise():
-    with pytest.raises(DataValidationError):
-        clean_orders(pd.DataFrame({"order_id": [1]}))
+def test_same_item_twice_in_one_order_is_summed():
+    clean, _ = clean_orders(_orders(), MENU, as_of=AS_OF)
+    daily = aggregate_daily(clean, MENU).set_index(["date", "menu_item_id"])["quantity"]
+    assert daily[(pd.Timestamp("2026-03-02"), DOSA)] == 3
 
 
 def test_daily_series_is_continuous_and_zero_filled():
-    clean, _ = clean_orders(_orders(BASE))
-    daily = aggregate_daily(clean, assume_complete=True)
-    dosa = daily[daily["food_item_id"] == 1].set_index("date")["quantity"]
-    # Mon 2nd .. Wed 4th: Tuesday had no orders -> 0 because period is complete
-    assert list(dosa.index.strftime("%d")) == ["02", "03", "04"]
-    assert list(dosa) == [2, 0, 5]
-    # Idli first sold on the 4th (cancelled row on the 2nd doesn't count)
-    assert daily[daily["food_item_id"] == 2]["date"].min() == pd.Timestamp("2026-03-04")
+    clean, _ = clean_orders(_orders(), MENU, as_of=AS_OF)
+    daily = aggregate_daily(clean, MENU, assume_complete=True)
+    dosa = daily[daily["menu_item_id"] == DOSA].set_index("date")["quantity"]
+    assert list(dosa.index.strftime("%d")) == ["02", "03", "04"]   # 5th excluded: incomplete day
+    assert list(dosa) == [3, 0, 5]
+
+
+def test_unavailable_item_is_not_zero_filled_after_its_last_sale():
+    rows = ROWS + [("L12", "o11", "2026-03-06T04:00:00", "delivered", DOSA, "Dosa", "Breakfast", 1)]
+    clean, _ = clean_orders(_orders(rows), MENU, as_of="2026-03-07")
+    daily = aggregate_daily(clean, MENU)
+    idli = daily[daily["menu_item_id"] == IDLI]
+    assert idli["date"].max() == pd.Timestamp("2026-03-04")   # stops at its last sale
 
 
 def test_incomplete_period_keeps_gaps_unknown():
-    clean, _ = clean_orders(_orders(BASE))
-    daily = aggregate_daily(clean, assume_complete=False)
-    dosa = daily[daily["food_item_id"] == 1].set_index("date")["quantity"]
+    clean, _ = clean_orders(_orders(), MENU, as_of=AS_OF)
+    daily = aggregate_daily(clean, MENU, assume_complete=False)
+    dosa = daily[daily["menu_item_id"] == DOSA].set_index("date")["quantity"]
     assert np.isnan(dosa.loc["2026-03-03"])
 
 
-def test_closed_days_are_not_zero_demand(small_orders):
-    _, daily, summary = preprocess(small_orders)
-    assert not (pd.to_datetime(daily["date"]).dt.dayofweek == 6).any()
+def test_missing_columns_raise():
+    with pytest.raises(DataValidationError, match="build_orders_dataframe"):
+        clean_orders(pd.DataFrame({"order_id": [1]}))
+
+
+def test_generated_collections_preprocess(small_orders, menu):
+    _, daily, summary = preprocess(small_orders, menu=menu, as_of="2026-07-01")
+    assert not (pd.to_datetime(daily["date"]).dt.dayofweek == 6).any()   # Sundays closed, not zero
     assert summary["data_is_synthetic"] is True
-    assert summary["exact_duplicates_removed"] > 0
+    assert summary["duplicate_records_removed"] > 0 and summary["orphan_lines_removed"] > 0
+    assert summary["menu_items_without_history"] == [m for m in menu["menu_item_id"]
+                                                     if m not in set(daily["menu_item_id"])]

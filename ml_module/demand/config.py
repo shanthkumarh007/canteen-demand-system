@@ -10,7 +10,8 @@ MODELS_DIR = ROOT / "models"
 REPORTS_DIR = ROOT / "reports"
 FIGURES_DIR = REPORTS_DIR / "figures"
 
-SYNTHETIC_ORDERS_CSV = RAW_DIR / "synthetic_orders.csv"
+# SYNTHETIC demo data shaped like the backend's MongoDB collections
+SYNTHETIC_DIR = RAW_DIR / "synthetic"
 DAILY_DEMAND_CSV = PROCESSED_DIR / "daily_demand.csv"
 MODEL_PATH = MODELS_DIR / "demand_model.joblib"
 METADATA_PATH = MODELS_DIR / "model_metadata.json"
@@ -18,26 +19,26 @@ METADATA_PATH = MODELS_DIR / "model_metadata.json"
 ACADEMIC_CALENDAR_CSV = DATA_DIR / "academic_calendar.csv"
 
 # ---------------------------------------------------------------- data contract
-REQUIRED_COLUMNS = [
-    "order_id", "order_date", "food_item_id", "food_item_name", "food_category",
-    "quantity", "unit_price", "total_price", "order_status",
-]
-FULFILLED_STATUSES = {"completed", "delivered", "served"}
+# One row per order line: MongoDB `order_items` joined with its parent `orders`
+# document (see demand/mongo_input.py::build_orders_dataframe).
+REQUIRED_COLUMNS = ["order_id", "created_at", "status", "menu_item_id", "item_name",
+                    "category", "quantity"]
+OPTIONAL_COLUMNS = ["order_item_id", "line_total", "total_amount", "data_source"]
+# `menu_items` documents (the live catalogue) after normalisation
+MENU_COLUMNS = ["menu_item_id", "name", "category", "is_available"]
 
-# Item catalogue (id -> name, category, price in INR). Member 2's DB is the
-# source of truth in production; this is used for synthetic data and to fill
-# missing name/category values.
-ITEM_CATALOGUE = {
-    1: {"name": "Dosa", "category": "Breakfast", "price": 40},
-    2: {"name": "Idli", "category": "Breakfast", "price": 30},
-    3: {"name": "Poori", "category": "Breakfast", "price": 35},
-    4: {"name": "Biryani", "category": "Meals", "price": 90},
-    5: {"name": "Fried Rice", "category": "Meals", "price": 70},
-    6: {"name": "Sandwich", "category": "Snacks", "price": 45},
-    7: {"name": "Tea", "category": "Beverages", "price": 12},
-    8: {"name": "Coffee", "category": "Beverages", "price": 15},
-    9: {"name": "Juice", "category": "Beverages", "price": 35},
-}
+# Order statuses (backend: pending, in_preparation, ready, delivered, cancelled).
+# Every non-cancelled order is real demand: food was asked for, even if it is
+# still being prepared. Unknown statuses are excluded and reported.
+DEMAND_STATUSES = {"pending", "in_preparation", "ready", "delivered", "completed"}
+EXCLUDED_STATUSES = {"cancelled", "canceled", "rejected"}
+
+# MongoDB stores datetimes in UTC and PyMongo returns them as naive UTC values.
+# They are converted to the canteen's local time before cutting days.
+LOCAL_TIMEZONE = "Asia/Kolkata"
+# Timezone to assume for naive `created_at` values. Set to LOCAL_TIMEZONE if the
+# backend saved local wall-clock times (datetime.now()) instead of UTC.
+NAIVE_DATETIME_TZ = "UTC"
 
 # ---------------------------------------------------------------- calendar
 # Canteen is closed on these weekdays (Mon=0 ... Sun=6). Closed days are

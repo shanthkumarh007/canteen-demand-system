@@ -33,7 +33,7 @@ def _segment(df: pd.DataFrame) -> pd.Series:
                                ["Break days + transitions", "Exam days"], "Regular days"), index=df.index)
 
 
-def run(data_source=config.SYNTHETIC_ORDERS_CSV, months: int = 12, step_days: int = 28,
+def run(data_source=config.SYNTHETIC_DIR, months: int = 12, step_days: int = 28,
         reports_dir=config.REPORTS_DIR) -> pd.DataFrame:
     _, daily, _ = preprocess(data_source)
     frame = training_frame(daily)

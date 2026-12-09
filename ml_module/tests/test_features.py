@@ -6,8 +6,8 @@ from demand.features import HISTORY_FEATURES, build_features, build_features_for
 
 def _daily(values, start="2026-03-02"):
     dates = pd.bdate_range(start, periods=len(values))  # Mon-Fri, simple for hand checks
-    return pd.DataFrame({"date": dates, "food_item_id": 1, "food_item_name": "Dosa",
-                         "food_category": "Breakfast", "quantity": values})
+    return pd.DataFrame({"date": dates, "menu_item_id": "a1", "item_name": "Dosa",
+                         "category": "Breakfast", "quantity": values})
 
 
 def test_lags_match_hand_computation():

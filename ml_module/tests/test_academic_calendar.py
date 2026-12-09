@@ -52,8 +52,8 @@ def test_holidays_are_closed_days():
 
 def _daily(start, end, hol=()):
     days = [d for d in pd.date_range(start, end) if d.dayofweek != 6 and d not in pd.DatetimeIndex(hol)]
-    return pd.DataFrame({"date": days, "food_item_id": 1, "food_item_name": "Dosa",
-                         "food_category": "Breakfast", "quantity": range(10, 10 + len(days))})
+    return pd.DataFrame({"date": days, "menu_item_id": "a1", "item_name": "Dosa",
+                         "category": "Breakfast", "quantity": range(10, 10 + len(days))})
 
 
 def test_break_share_uses_only_previous_days():

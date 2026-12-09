@@ -1,0 +1,216 @@
+{
+  "prediction_date": "2026-11-28",
+  "model_name": "Random Forest",
+  "academic_period": "regular",
+  "academic_event": null,
+  "history_end_date": "2026-11-27",
+  "generated_at": "2026-12-09T23:45:40",
+  "data_is_synthetic": true,
+  "model_info": {
+    "model_name": "Random Forest",
+    "trained_at": "2026-12-09T23:45:38",
+    "trained_on_synthetic_data": true,
+    "training_data_range": [
+      "2025-06-18",
+      "2026-11-27"
+    ],
+    "selection_metric": "CV_MAE_mean (time-series cross-validation MAE)",
+    "validation_metrics": {
+      "CV_MAE_mean": 12.9546,
+      "CV_MAE_std": 2.1787
+    },
+    "test_metrics": {
+      "MAE": 12.0504,
+      "RMSE": 16.7567,
+      "WAPE": 0.2202,
+      "R2": 0.7618
+    },
+    "metrics_note": "Metrics were computed on SYNTHETIC demo data and are NOT real-world accuracy."
+  },
+  "predictions": [
+    {
+      "menu_item_id": "b132c787ffd0cdf02a4d9468",
+      "item_name": "Biryani",
+      "category": "Meals",
+      "predicted_next_day_quantity": 32,
+      "prediction_date": "2026-11-28",
+      "model_name": "Random Forest",
+      "is_fallback": false,
+      "history_days": 450,
+      "recent_7day_avg": 52.29,
+      "same_weekday_avg": 38.25,
+      "trend": "decreasing",
+      "data_is_synthetic": true
+    },
+    {
+      "menu_item_id": "9229d4af1d68a79e80233bee",
+      "item_name": "Coffee",
+      "category": "Beverages",
+      "predicted_next_day_quantity": 49,
+      "prediction_date": "2026-11-28",
+      "model_name": "Random Forest",
+      "is_fallback": false,
+      "history_days": 450,
+      "recent_7day_avg": 70.29,
+      "same_weekday_avg": 37.25,
+      "trend": "increasing",
+      "data_is_synthetic": true
+    },
+    {
+      "menu_item_id": "6e5038d711f2ee8326c79c3a",
+      "item_name": "Dosa",
+      "category": "Breakfast",
+      "predicted_next_day_quantity": 53,
+      "prediction_date": "2026-11-28",
+      "model_name": "Random Forest",
+      "is_fallback": false,
+      "history_days": 450,
+      "recent_7day_avg": 84.43,
+      "same_weekday_avg": 51.0,
+      "trend": "stable",
+      "data_is_synthetic": true
+    },
+    {
+      "menu_item_id": "3185199301c62455b8473169",
+      "item_name": "Fried Rice",
+      "category": "Meals",
+      "predicted_next_day_quantity": 22,
+      "prediction_date": "2026-11-28",
+      "model_name": "Random Forest",
+      "is_fallback": false,
+      "history_days": 450,
+      "recent_7day_avg": 33.14,
+      "same_weekday_avg": 18.0,
+      "trend": "increasing",
+      "data_is_synthetic": true
+    },
+    {
+      "menu_item_id": "a8d103f753ee50d4f81aa410",
+      "item_name": "Idli",
+      "category": "Breakfast",
+      "predicted_next_day_quantity": 38,
+      "prediction_date": "2026-11-28",
+      "model_name": "Random Forest",
+      "is_fallback": false,
+      "history_days": 450,
+      "recent_7day_avg": 51.86,
+      "same_weekday_avg": 30.0,
+      "trend": "increasing",
+      "data_is_synthetic": true
+    },
+    {
+      "menu_item_id": "0abb2a0888b97b5ba08bc3f7",
+      "item_name": "Juice",
+      "category": "Beverages",
+      "predicted_next_day_quantity": 18,
+      "prediction_date": "2026-11-28",
+      "model_name": "Random Forest",
+      "is_fallback": false,
+      "history_days": 450,
+      "recent_7day_avg": 28.29,
+      "same_weekday_avg": 15.75,
+      "trend": "increasing",
+      "data_is_synthetic": true
+    },
+    {
+      "menu_item_id": "6295a6d1055ae96f9d037759",
+      "item_name": "Masala Puri",
+      "category": "Snacks",
+      "predicted_next_day_quantity": 29,
+      "prediction_date": "2026-11-28",
+      "model_name": "Fallback - category average",
+      "is_fallback": true,
+      "history_days": 0,
+      "recent_7day_avg": null,
+      "same_weekday_avg": null,
+      "trend": "new",
+      "data_is_synthetic": true
+    },
+    {
+      "menu_item_id": "547a1a468375fbd1fd47ba61",
+      "item_name": "Pav Bhaji",
+      "category": "Snacks",
+      "predicted_next_day_quantity": 22,
+      "prediction_date": "2026-11-28",
+      "model_name": "Fallback - recent average",
+      "is_fallback": true,
+      "history_days": 8,
+      "recent_7day_avg": 22.43,
+      "same_weekday_avg": 22.0,
+      "trend": "stable",
+      "data_is_synthetic": true
+    },
+    {
+      "menu_item_id": "7300529d564642c76e61890c",
+      "item_name": "Poori",
+      "category": "Breakfast",
+      "predicted_next_day_quantity": 20,
+      "prediction_date": "2026-11-28",
+      "model_name": "Random Forest",
+      "is_fallback": false,
+      "history_days": 450,
+      "recent_7day_avg": 31.57,
+      "same_weekday_avg": 20.5,
+      "trend": "stable",
+      "data_is_synthetic": true
+    },
+    {
+      "menu_item_id": "ef95984dd0fa18483915cc53",
+      "item_name": "Sandwich",
+      "category": "Snacks",
+      "predicted_next_day_quantity": 20,
+      "prediction_date": "2026-11-28",
+      "model_name": "Random Forest",
+      "is_fallback": false,
+      "history_days": 450,
+      "recent_7day_avg": 36.29,
+      "same_weekday_avg": 17.0,
+      "trend": "increasing",
+      "data_is_synthetic": true
+    },
+    {
+      "menu_item_id": "cf358d090496f84359c11661",
+      "item_name": "Tea",
+      "category": "Beverages",
+      "predicted_next_day_quantity": 95,
+      "prediction_date": "2026-11-28",
+      "model_name": "Random Forest",
+      "is_fallback": false,
+      "history_days": 450,
+      "recent_7day_avg": 135.86,
+      "same_weekday_avg": 94.0,
+      "trend": "stable",
+      "data_is_synthetic": true
+    }
+  ],
+  "summary": {
+    "most_demanded": "Tea",
+    "least_demanded": "Juice",
+    "total_predicted_quantity": 398,
+    "increasing": [
+      "Coffee",
+      "Fried Rice",
+      "Idli",
+      "Juice",
+      "Sandwich"
+    ],
+    "decreasing": [
+      "Biryani"
+    ],
+    "stable": [
+      "Dosa",
+      "Pav Bhaji",
+      "Poori",
+      "Tea"
+    ],
+    "new_items": [
+      "Masala Puri"
+    ],
+    "trend_basis": "prediction vs same-weekday average of last 4 weeks (+/-10%)"
+  },
+  "warnings": [
+    "DEMO RESULT: based on SYNTHETIC data (model trained on synthetic data); not real canteen performance.",
+    "Masala Puri: new item with no sales history; used the median recent demand of other Snacks items.",
+    "Pav Bhaji: only 8 usable history days (< 14) or gaps; used its recent average instead of the model."
+  ]
+}

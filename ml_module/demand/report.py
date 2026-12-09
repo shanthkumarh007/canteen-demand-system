@@ -30,21 +30,21 @@ def write_prediction_report(prediction: dict, daily: pd.DataFrame,
     hist = hist[hist["date"] < date].dropna(subset=["quantity"])
     last_day = hist["date"].max()
     last4w = hist[hist["date"] > last_day - pd.Timedelta(days=28)]
-    hist_tbl = (last4w.groupby("food_item_name")["quantity"]
+    hist_tbl = (last4w.groupby("item_name")["quantity"]
                       .agg(last_4wk_total="sum", last_4wk_daily_avg="mean").round(1).reset_index())
     hist_tbl = hist_tbl.merge(
-        hist[hist["date"] == last_day][["food_item_name", "quantity"]].rename(columns={"quantity": "last_day_qty"}),
-        on="food_item_name", how="left")
+        hist[hist["date"] == last_day][["item_name", "quantity"]].rename(columns={"quantity": "last_day_qty"}),
+        on="item_name", how="left")
 
     pred_df = pd.DataFrame(prediction["predictions"])
-    cols = ["food_item_id", "food_item_name", "food_category", "predicted_quantity",
-            "same_weekday_avg", "recent_7day_avg", "trend", "method"]
-    pred_df = pred_df[cols].sort_values("predicted_quantity", ascending=False, na_position="last")
+    cols = ["menu_item_id", "item_name", "category", "predicted_next_day_quantity",
+            "same_weekday_avg", "recent_7day_avg", "trend", "model_name"]
+    pred_df = pred_df[cols].sort_values("predicted_next_day_quantity", ascending=False, na_position="last")
 
     json_path = reports_dir / "latest_prediction.json"
     json_path.write_text(json.dumps(prediction, indent=2))
     csv_path = reports_dir / "prediction_report.csv"
-    out = pred_df.assign(prediction_date=date, model_name=prediction["model_name"], record_type="PREDICTED")
+    out = pred_df.assign(prediction_date=date, record_type="PREDICTED")
     out.to_csv(csv_path, index=False)
 
     s = prediction["summary"]
@@ -56,7 +56,9 @@ def write_prediction_report(prediction: dict, daily: pd.DataFrame,
         f"- Prediction date: **{date}** "
         f"(academic period: {prediction.get('academic_period', 'regular')}"
         f"{' - ' + prediction['academic_event'] if prediction.get('academic_event') else ''})",
-        f"- Model: **{prediction['model_name']}** (trained {prediction.get('model_trained_at')})",
+        f"- Model: **{prediction['model_name']}** (trained {prediction['model_info'].get('trained_at')})",
+        f"- Validation MAE: {(prediction['model_info'].get('validation_metrics') or {}).get('CV_MAE_mean')}"
+        f" | {prediction['model_info'].get('metrics_note') or ''}",
         f"- History used up to: {prediction['history_end_date']}",
         f"- Generated: {prediction['generated_at']}\n",
         f"## Part A - Historical observations (recorded sales, last 4 weeks to {last_day:%Y-%m-%d})\n",

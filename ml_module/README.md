@@ -1,15 +1,18 @@
 # AI/ML Module: Next-Day Food Demand Estimation
 
-Member 3 module of the *Automated Food Ordering and Demand Estimation System* (BCI586 Mini Project, SVIT).
-The module learns from historical canteen orders and predicts how many units of each food item will be needed on the next operating day.
-It runs on its own and plugs into the Flask + MySQL backend through three functions in `demand/service.py`.
+This is the Member 3 module of the *Automated Food Ordering and Demand Estimation System* (BCI586 Mini Project, SVIT). It learns from past canteen orders and predicts how many of **each menu item** will be needed on the next operating day.
 
-> **Data notice:** no real order history exists yet.
-> `data/raw/synthetic_orders.csv` is **SYNTHETIC** data made by `demand/data_generator.py`.
-> Every row has `data_source = SYNTHETIC`, and every report and prediction carries `data_is_synthetic: true`.
-> Swap in real MySQL exports when they are available. The code does not change.
+- **Built for:** the project's **Flask + MongoDB** backend.
+- **No database access:** the module never connects to a database. It has no MySQL, SQL or PyMongo connection code.
+- **How the backend uses it:** the backend reads its own `orders`, `order_items` and `menu_items` collections, passes them in as pandas DataFrames, and stores the result in its `forecasts` collection.
+
+> **Data notice:** no real order history exists yet. `data/raw/synthetic/` holds **SYNTHETIC** demo collections from `demand/data_generator.py`.
+> Every demo order has `data_source = "SYNTHETIC"`. Every prediction made from it, or from a model trained on it, carries `data_is_synthetic: true` and a "DEMO RESULT" warning.
+> The metrics below are demo figures, **not** real canteen accuracy.
 
 ## Setup
+
+Use Python 3.9–3.12.
 
 ```bash
 cd ml_module
@@ -17,106 +20,173 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
-## Run
+## Run (demo data)
 
 ```bash
-.venv/bin/python -m demand.data_generator      # 1. create SYNTHETIC orders
-.venv/bin/python -m demand.train               # 2. preprocess, EDA, compare models, save best
+.venv/bin/python -m demand.data_generator      # 1. SYNTHETIC orders / order_items / menu_items CSVs
+.venv/bin/python -m demand.train               # 2. clean, analyse, compare models, save the best
 .venv/bin/python -m demand.predict             # 3. next-day prediction + report + charts
 .venv/bin/python -m demand.predict --date 2026-12-01
 .venv/bin/python -m demand.calendar_impact     # with vs without academic-calendar features
-.venv/bin/python -m pytest -q                  # 4. tests
+.venv/bin/python -m pytest -q                  # 4. tests (37)
 ```
 
-To use a real export, add `--data path/to/orders.csv` to `train` or `predict`.
+`train` and `predict` read `data/raw/synthetic/` by default. `--data <folder>` points them at a folder holding `orders.csv`, `order_items.csv` and `menu_items.csv`, for example a `mongoexport --type=csv` of the real collections.
 
-## Data contract (agree with Member 2)
+## Input data (exact schema)
 
-There is one row per **order line**, with these columns:
+### MongoDB collections used
 
-| column | type | notes |
-|---|---|---|
-| order_id | int | |
-| order_date | date `YYYY-MM-DD` | |
-| food_item_id | int | |
-| food_item_name | str | filled from catalogue if missing |
-| food_category | str | Breakfast / Meals / Snacks / Beverages |
-| quantity | int > 0 | invalid values are dropped |
-| unit_price, total_price | number | |
-| order_status | str | only `completed`/`delivered`/`served` count as demand. `cancelled` and `pending` are excluded |
+| Collection | Fields read |
+|---|---|
+| `orders` | `_id`, `status`, `created_at`, `total_amount` (optional) |
+| `order_items` | `_id` (optional), `order_id`, `menu_item_id`, `item_name`, `category`, `quantity`, `line_total` (optional) |
+| `menu_items` | `_id`, `name`, `category`, `is_available` |
 
-Example SQL for the backend (adjust table names to the final schema):
+### Order-line DataFrame (`df`)
 
-```sql
-SELECT o.order_id, DATE(o.created_at) AS order_date, oi.food_item_id,
-       f.name AS food_item_name, f.category AS food_category,
-       oi.quantity, oi.unit_price, oi.quantity * oi.unit_price AS total_price,
-       o.status AS order_status
-FROM orders o JOIN order_items oi ON oi.order_id = o.order_id
-JOIN food_items f ON f.food_item_id = oi.food_item_id;
-```
+Build it with `build_orders_dataframe(orders, order_items)`. It joins `order_items.order_id` to `orders._id` and takes `status` and `created_at` **from the parent order**. You get one row per order line:
 
-## Backend integration (Member 2)
+| Column | Type | Required | Notes |
+|---|---|---|---|
+| `order_id` | str | ✅ | `orders._id` as a 24-char hex string (ObjectIds are converted) |
+| `created_at` | datetime / ISO string | ✅ | From the order. Naive values are treated as **UTC** (PyMongo's default) and converted to **Asia/Kolkata** before cutting days |
+| `status` | str | ✅ | `pending`, `in_preparation`, `ready`, `delivered`, `cancelled` |
+| `menu_item_id` | str | ✅ | `order_items.menu_item_id`: the item's identity |
+| `item_name` | str | ✅ (may be null) | Filled from `menu_items.name` when missing; the menu name always wins |
+| `category` | str | ✅ (may be null) | Filled from `menu_items.category` |
+| `quantity` | int | ✅ | Must be > 0 and a whole number; other rows are dropped |
+| `order_item_id` | str | optional | `order_items._id`: used to detect duplicate documents |
+| `line_total`, `total_amount` | float | optional | Used for revenue in analytics |
+| `data_source` | str | optional | `"SYNTHETIC"` marks demo data |
+
+Status rules:
+- **Counted as demand:** `pending`, `in_preparation`, `ready`, `delivered` (and `completed`).
+- **Excluded:** `cancelled`.
+- **Unknown statuses** are excluded and counted in the cleaning summary.
+
+### Menu DataFrame (`menu`)
+
+Build it with `normalize_menu(menu_items)`. The columns are `menu_item_id` (str), `name` (str), `category` (str) and `is_available` (bool; missing means `True`).
+
+The menu is optional but recommended. Without it, the module predicts only for items that appear in the orders. With it, the module:
+- predicts only for **available** items, including **new items with no sales yet**
+- uses the menu's names and categories
+
+Samples:
+- `examples/sample_input_orders_dataframe.csv` and `examples/sample_input_menu.csv` are example inputs.
+- `examples/sample_prediction_output.json` is a full example result.
+
+## Backend integration (Flask + PyMongo)
+
+Add the `ml_module/` folder to `PYTHONPATH`, or put it next to the backend, then:
 
 ```python
-import pandas as pd
 from flask import jsonify
-from demand import service          # add ml_module/ to PYTHONPATH
+from demand import service
+from demand.service import build_orders_dataframe, normalize_menu
 
-@app.get("/api/admin/demand-prediction")
-def demand_prediction():
-    df = pd.read_sql(ORDERS_SQL, db_engine)
-    return jsonify(service.predict_next_day(df))           # optional: target_date="2026-12-01"
+def _load_inputs():
+    orders = list(db.orders.find({}, {"_id": 1, "status": 1, "created_at": 1, "total_amount": 1}))
+    order_items = list(db.order_items.find({}, {"_id": 1, "order_id": 1, "menu_item_id": 1, "item_name": 1,
+                                                 "category": 1, "quantity": 1, "line_total": 1}))
+    menu = normalize_menu(list(db.menu_items.find({}, {"_id": 1, "name": 1, "category": 1, "is_available": 1})))
+    return build_orders_dataframe(orders, order_items), menu
+
+@app.post("/api/admin/forecast")
+def forecast():
+    df, menu = _load_inputs()
+    result = service.predict_next_day(df, menu=menu)           # optional: target_date="2026-12-10"
+    records = [dict(r) for r in result["predictions"]]         # insert_many adds _id to the dicts it gets
+    db.forecasts.delete_many({"prediction_date": result["prediction_date"]})
+    db.forecasts.insert_many(records)
+    return jsonify(result)
 
 @app.get("/api/admin/demand-analytics")
 def demand_analytics():
-    return jsonify(service.get_analytics(pd.read_sql(ORDERS_SQL, db_engine)))
+    df, menu = _load_inputs()
+    return jsonify(service.get_analytics(df, menu=menu))
 
-@app.post("/api/admin/retrain")                            # e.g. weekly
+@app.post("/api/admin/retrain")        # e.g. weekly, once there is enough real history
 def retrain():
-    return jsonify(service.train_from_dataframe(pd.read_sql(ORDERS_SQL, db_engine)))
+    df, menu = _load_inputs()
+    return jsonify(service.train_from_dataframe(df, menu=menu))
+
+@app.get("/api/admin/model-info")
+def model_info():
+    return jsonify(service.model_info())
 ```
 
-`service.model_info()` returns the saved model's name, metrics and training range.
+| Function | Returns |
+|---|---|
+| `predict_next_day(df, menu=None, target_date=None, as_of=None)` | The forecast (below). The default date is the next operating day after the last complete day of data |
+| `get_analytics(df, menu=None, as_of=None)` | Totals, most and least popular items, weekday/weekend, category share, monthly totals, last 30 days |
+| `train_from_dataframe(df, menu=None, as_of=None)` | Retrains, saves `models/demand_model.joblib`, and returns metadata with metrics. Raises `DataValidationError` if there is too little history (about 90 operating days with full features, roughly 4 months) |
+| `model_info()` | The saved model's name, training range, validation and test metrics, and whether it was trained on synthetic data |
 
-Prediction response:
+- **`as_of`** is "now" (default: the current time in Asia/Kolkata). Orders from that day onward are ignored, because **the current day is not finished**.
+- **Forecasting tomorrow mid-day:** to forecast tomorrow while today is still running, pass `target_date=<tomorrow>`. The model then uses history up to yesterday.
+
+### Prediction output
+
+One record per available menu item, ready to insert into the `forecasts` collection:
 
 ```json
 {
   "prediction_date": "2026-11-28",
+  "model_name": "Random Forest",
   "academic_period": "regular",
   "academic_event": null,
   "history_end_date": "2026-11-27",
-  "model_name": "Random Forest",
   "data_is_synthetic": true,
+  "model_info": {"model_name": "Random Forest", "trained_on_synthetic_data": true,
+                 "selection_metric": "CV_MAE_mean (time-series cross-validation MAE)",
+                 "validation_metrics": {"CV_MAE_mean": 12.95, "CV_MAE_std": 2.18},
+                 "test_metrics": {"MAE": 12.05, "RMSE": 16.76, "WAPE": 0.22, "R2": 0.76},
+                 "metrics_note": "Metrics were computed on SYNTHETIC demo data and are NOT real-world accuracy."},
   "predictions": [
-    {"food_item_id": 7, "food_item_name": "Tea", "food_category": "Beverages",
-     "predicted_quantity": 96, "same_weekday_avg": 92.5, "recent_7day_avg": 136.0,
-     "trend": "stable", "method": "model", "history_days": 450}
+    {"menu_item_id": "a8d103f753ee50d4f81aa410", "item_name": "Idli", "category": "Breakfast",
+     "predicted_next_day_quantity": 38, "prediction_date": "2026-11-28", "model_name": "Random Forest",
+     "is_fallback": false, "history_days": 450, "recent_7day_avg": 51.86, "same_weekday_avg": 30.0,
+     "trend": "increasing", "data_is_synthetic": true}
   ],
-  "summary": {"most_demanded": "Tea", "least_demanded": "Juice",
-              "total_predicted_quantity": 351, "increasing": ["..."], "decreasing": ["..."]},
-  "warnings": []
+  "summary": {"most_demanded": "Tea", "least_demanded": "Juice", "total_predicted_quantity": 398,
+              "increasing": ["..."], "decreasing": ["..."], "stable": ["..."], "new_items": ["Masala Puri"]},
+  "warnings": ["DEMO RESULT: based on SYNTHETIC data (model trained on synthetic data); not real canteen performance.", "..."]
 }
 ```
 
-`method` is one of three values:
-- `model`: the trained model made the prediction.
-- `fallback_mean`: the item has fewer than 14 days of usable history, so the module used the recent mean.
-- `no_history`: the item has no history, so `predicted_quantity` is `null`.
+Quantities are always **non-negative whole numbers**.
+
+### Fallback strategy (new items or too little history)
+
+| Item's sales history | `model_name` in the record | Prediction |
+|---|---|---|
+| ≥ 14 operating days | e.g. `Random Forest` | The trained model |
+| 1–13 days | `Fallback - recent average` | Mean of its available days |
+| None (new menu item) | `Fallback - category average` | Median recent 7-day average of the other items in the same category (all items if the category has none) |
+
+Fallback records have `is_fallback: true` and a line in `warnings`.
 
 ## How it works
 
 | Stage | File | What it does |
 |---|---|---|
-| Preprocessing | `preprocessing.py` | Parses dates; drops bad dates, exact duplicates and duplicate order+item rows; fills name/category from the catalogue; drops missing, zero, negative or fractional quantities; removes cancelled and pending orders; aggregates to a daily total per item on a continuous operating-day calendar. Writes `reports/preprocessing_summary.json`. |
-| EDA | `eda.py` | Totals, most and least popular items, average daily demand, category share, weekday vs weekend, daily, weekly and monthly trends. Writes `reports/eda_summary.json` and figures 01–10. |
-| Features | `features.py` | Calendar features: day_of_week, day_of_month, month, day_of_year, is_weekend. **Academic features:** is_semester_break, is_exam_period, break_share_last_7, exam_share_last_7. History features: lag_1, lag_7, lag_14, roll_mean_7, roll_mean_14, roll_std_7. Item features: food_item_name and food_category, one-hot encoded. |
-| Academic calendar | `academic_calendar.py` | Loads `data/academic_calendar.csv` (semester breaks, exams, holidays). Holidays are closed days. |
-| Models | `models.py` | 7-day-average baseline, Linear Regression and Random Forest. Each is one global model for all items. |
-| Training | `train.py` | Chronological hold-out of the last 60 operating days, 5-fold expanding-window CV on the training part (also used to tune the RF), a 4-block rolling backtest, selection by lowest **test MAE**, then a refit on all data and save. |
-| Prediction | `predict.py` | Loads the model, builds features for the target date from earlier data only, then rounds and clips predictions to non-negative integers. |
-| Reports | `report.py`, `visualize.py` | `prediction_report.md/.csv`, `latest_prediction.json` and figures 11–17. |
+| MongoDB input | `mongo_input.py` | Joins `orders` and `order_items`, converts ObjectIds to strings, normalises `menu_items`. |
+| Preprocessing | `preprocessing.py` | Several steps, in order: (1) drops orphan lines (no parent order) and bad dates; (2) converts UTC to the local day; (3) drops the **incomplete current day**; (4) fills names and categories from the menu; (5) removes duplicate `order_items` documents (same `_id`), while the same item twice in one order is **summed**, not dropped; (6) drops missing, ≤0 or fractional quantities; (7) excludes cancelled orders; (8) builds a daily total per `menu_item_id` on a continuous operating-day calendar. Writes `reports/preprocessing_summary.json`. |
+| EDA | `eda.py` | Totals, most and least popular items, average daily demand, category share, weekday vs weekend, daily/weekly/monthly trends. Writes figures 01–10. |
+| Features | `features.py` | Calendar: day_of_week, day_of_month, month, day_of_year, is_weekend. Academic: is_semester_break, is_exam_period, break_share_last_7, exam_share_last_7. History: lag_1 (previous day), lag_7, lag_14, roll_mean_7, roll_mean_14, roll_std_7. Item: `menu_item_id` and `category`, one-hot encoded. |
+| Academic calendar | `academic_calendar.py` | Reads the configurable `data/academic_calendar.csv`. |
+| Models | `models.py` | 7-day-average baseline, Linear Regression and Random Forest. Each is one global model across items. |
+| Training | `train.py` | Chronological hold-out of the last 60 operating days. 5-fold expanding-window time-series CV on the training part, also used to tune the RF. The model with the lowest **validation (CV) MAE** is chosen; the hold-out test and a 4-block rolling backtest are reported as final checks. The chosen model is refit on all data and saved with **Joblib**. |
+| Prediction | `predict.py` | Builds features for the target date from earlier data only, applies the model or a fallback, rounds and clips to non-negative integers. |
+| Reports | `report.py`, `visualize.py` | `prediction_report.md/.csv`, `latest_prediction.json`, figures 11–17. |
+
+### Zero-sales days
+- **Inside an item's life,** an open day with no sales for an available item counts as **0 demand**. An item's life runs from its first sale to the last complete day.
+- **Items marked unavailable** in `menu_items` stop at their last sale. Days when the item wasn't offered aren't counted as zero demand.
+- **Closed days** (Sundays and calendar holidays) are removed, not zero-filled.
+- **Gaps in collection:** if data collection had gaps, set `config.ASSUME_COMPLETE_PERIOD = False`. Missing days then stay unknown instead of becoming zero.
 
 ### Academic calendar (exams, breaks, holidays)
 Canteen demand depends heavily on the college calendar: it drops by about two-thirds in semester breaks, and in exams meals dip while tea and coffee rise. A model that only looks at recent sales is always a week late at the start and end of each break. So the module reads **`data/academic_calendar.csv`**:
@@ -152,38 +222,37 @@ start_date,end_date,type,name
 - The splits are time-ordered, never random.
 - These rules are enforced by the tests in `tests/test_features.py` and `tests/test_models.py`.
 
-## Current results (SYNTHETIC data)
+## Current results (SYNTHETIC demo data, not real-world accuracy)
 
-### Model selection (60-day chronological hold-out)
+### Model selection
 
-Test period: 2026-09-12 to 2026-11-27 (60 operating days × 9 items).
+The model is chosen by validation MAE (5-fold time-series CV). The hold-out test covers 2026-09-12 to 2026-11-27: 60 operating days × the 9 items with full history.
 
-| model | MAE | RMSE | R² | WAPE | CV MAE (mean ± std) | Backtest MAE |
+| model | Validation MAE (CV mean ± std) | Test MAE | Test RMSE | Test WAPE | Test R² | Backtest MAE |
 |---|---|---|---|---|---|---|
-| **Random Forest** (selected) | **12.02** | 16.77 | 0.76 | 21.9% | 12.97 ± 2.20 | 12.03 |
-| Linear Regression | 12.50 | 17.17 | 0.75 | 22.8% | 14.00 ± 3.62 | 12.49 |
-| Baseline (7-day avg) | 14.62 | 20.00 | 0.66 | 26.7% | 14.10 ± 1.23 | 14.62 |
+| **Random Forest** (selected) | **12.95 ± 2.18** | **12.05** | 16.76 | 22.0% | 0.76 | 12.02 |
+| Linear Regression | 14.02 ± 3.68 | 12.50 | 17.18 | 22.9% | 0.75 | 12.49 |
+| Baseline (7-day avg) | 14.09 ± 1.23 | 14.64 | 20.01 | 26.8% | 0.66 | 14.64 |
 
 ### Effect of the academic calendar (`python -m demand.calendar_impact`)
 
-This is a rolling-origin backtest over the last 12 months (2025-12-02 to 2026-11-27): refit every 28 days, then predict the next 28. Unlike the hold-out above, this window includes both breaks and both exam periods. Figures are MAE.
+This is a rolling-origin backtest over the last 12 months: refit every 28 days, then predict the next 28. The window includes both breaks and both exam periods. Figures are MAE.
 
 | segment | Baseline | LinReg, no calendar | **LinReg + calendar** | RF, no calendar | **RF + calendar** |
 |---|---|---|---|---|---|
-| All days | 14.32 | 14.46 | **12.85** (−11%) | 13.44 | **12.76** (−5%) |
-| Break days + transitions | 12.62 | 19.28 | **13.55** (−30%) | 15.86 | **13.05** (−18%) |
-| Exam days | 12.89 | 11.50 | **11.21** | 11.11 | **10.70** |
-| Regular days | 14.89 | 13.40 | **12.80** | 12.97 | **12.85** |
+| All days | 14.32 | 14.45 | **12.84** (−11%) | 13.40 | **12.72** (−5%) |
+| Break days + transitions | 12.63 | 19.31 | **13.56** (−30%) | 15.75 | **12.97** (−18%) |
+| Exam days | 12.86 | 11.46 | **11.18** | 11.08 | **10.79** |
+| Regular days | 14.90 | 13.38 | **12.78** | 12.96 | **12.80** |
 
 What these results show:
-- The calendar features help most where they should, at the start and end of breaks: Linear Regression's error there falls by about 30%.
-- On break days the simple baseline is still slightly better (12.6). Volumes are very low then, and a flat recent average is hard to beat. On every other kind of day the ML models with the calendar win.
-- On the hold-out, Random Forest beats the baseline by about 2.6 units per item-day, and Linear Regression comes a close second.
-- These numbers aren't directly comparable with earlier runs. Adding holidays regenerated the synthetic data.
-- Per-item R² is low (0.07 to 0.42) even though overall R² is 0.76. Most of the overall R² comes from items selling at very different levels. See `reports/per_item_metrics.csv`.
+- On demo data, Random Forest beats the 7-day average by about 2.6 units per item-day, with Linear Regression close behind. The calendar features help most around breaks.
+- On break days the simple baseline is about as good, because volumes are low then.
+- Per-item R² is low (0.07 to 0.43) even though overall R² is 0.76, because most of the overall R² comes from items selling at different levels. See `reports/per_item_metrics.csv`.
+- **These figures only show the pipeline works.** Real accuracy is known only after training on real orders, ideally 2–3 months of them.
 
 ### Metric limitations
-- **MAE** (used for selection): average error in units, easy to explain to canteen staff. It doesn't show whether we over- or under-predict, and it weights a miss on Tea the same as a miss on Sandwich.
+- **MAE** (validation MAE is used for selection): average error in units, easy to explain to canteen staff. It doesn't show whether we over- or under-predict, and it weights a miss on Tea the same as a miss on Sandwich.
 - **RMSE**: penalises big misses more, such as Friday Biryani peaks. It is sensitive to outliers and dominated by high-volume items.
 - **R²**: share of variance explained. It can look good just because items differ in level, it is not in units, and it can be negative for a single item.
 - **WAPE**: total error divided by total sales. It doesn't depend on scale, but it hides how errors are spread across items.
@@ -194,6 +263,8 @@ What these results show:
 - `models/demand_model.joblib` and `model_metadata.json`: the saved model, its name, training range, metrics and parameters.
 - `data/processed/daily_demand.csv`: the clean daily series.
 - `data/academic_calendar.csv`: semester breaks, exams and holidays, maintained by the admin.
+- `data/raw/synthetic/`: SYNTHETIC `orders.csv`, `order_items.csv`, `menu_items.csv`.
+- `examples/`: sample input DataFrames and a sample prediction output.
 - `reports/`: these files:
   - `preprocessing_summary.json` and `eda_summary.json`
   - `calendar_feature_impact.csv` / `.md`
@@ -223,4 +294,5 @@ In every forecast chart, history is drawn in blue and predictions in orange with
 - Calendar dates are approximate examples. Load the official SVIT academic calendar before using real data.
 - Events outside the calendar (fests, sports days, strikes) are not modelled yet. They could be added as another calendar `type`.
 - It predicts one day ahead only.
+- `created_at` is assumed to be UTC, which is PyMongo's default. If the backend saved local times with `datetime.now()`, set `config.NAIVE_DATETIME_TZ = "Asia/Kolkata"`.
 - Retrain regularly (weekly) as real data builds up.

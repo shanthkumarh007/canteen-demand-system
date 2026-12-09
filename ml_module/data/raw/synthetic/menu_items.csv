@@ -1,0 +1,12 @@
+_id,name,category,is_available
+6e5038d711f2ee8326c79c3a,Dosa,Breakfast,True
+a8d103f753ee50d4f81aa410,Idli,Breakfast,True
+7300529d564642c76e61890c,Poori,Breakfast,True
+b132c787ffd0cdf02a4d9468,Biryani,Meals,True
+3185199301c62455b8473169,Fried Rice,Meals,True
+ef95984dd0fa18483915cc53,Sandwich,Snacks,True
+cf358d090496f84359c11661,Tea,Beverages,True
+9229d4af1d68a79e80233bee,Coffee,Beverages,True
+0abb2a0888b97b5ba08bc3f7,Juice,Beverages,True
+547a1a468375fbd1fd47ba61,Pav Bhaji,Snacks,True
+6295a6d1055ae96f9d037759,Masala Puri,Snacks,True

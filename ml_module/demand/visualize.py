@@ -96,7 +96,7 @@ def plot_weekday_profile(daily: pd.DataFrame, out_dir=config.FIGURES_DIR) -> lis
 
 
 def plot_item_popularity(daily: pd.DataFrame, out_dir=config.FIGURES_DIR) -> list[str]:
-    tot = daily.groupby("food_item_name")["quantity"].sum().sort_values()
+    tot = daily.groupby("item_name")["quantity"].sum().sort_values()
     fig, ax = plt.subplots(figsize=(8, 5))
     _hbar(ax, tot.index, tot.values)
     ax.set(title="Food-item-wise total demand (most popular at top)", xlabel="Total quantity sold")
@@ -113,7 +113,7 @@ def plot_item_popularity(daily: pd.DataFrame, out_dir=config.FIGURES_DIR) -> lis
 
 
 def plot_category_share(daily: pd.DataFrame, out_dir=config.FIGURES_DIR) -> str:
-    cat = daily.groupby("food_category")["quantity"].sum().sort_values()
+    cat = daily.groupby("category")["quantity"].sum().sort_values()
     share = cat / cat.sum() * 100
     fig, ax = plt.subplots(figsize=(7, 3.5))
     _hbar(ax, share.index, share.values, fmt="{:.1f}%")
@@ -123,7 +123,7 @@ def plot_category_share(daily: pd.DataFrame, out_dir=config.FIGURES_DIR) -> str:
 
 def plot_item_weekday_heatmap(daily: pd.DataFrame, out_dir=config.FIGURES_DIR) -> str:
     d = daily.assign(dow=pd.to_datetime(daily["date"]).dt.dayofweek)
-    piv = d.pivot_table(index="food_item_name", columns="dow", values="quantity", aggfunc="mean")
+    piv = d.pivot_table(index="item_name", columns="dow", values="quantity", aggfunc="mean")
     piv.columns = [WEEKDAYS[c] for c in piv.columns]
     piv = piv.loc[piv.mean(axis=1).sort_values(ascending=False).index]
     fig, ax = plt.subplots(figsize=(8, 5))
@@ -134,10 +134,10 @@ def plot_item_weekday_heatmap(daily: pd.DataFrame, out_dir=config.FIGURES_DIR) -
 
 
 def plot_item_small_multiples(daily: pd.DataFrame, out_dir=config.FIGURES_DIR) -> str:
-    items = daily.groupby("food_item_name")["quantity"].sum().sort_values(ascending=False).index
+    items = daily.groupby("item_name")["quantity"].sum().sort_values(ascending=False).index
     fig, axes = plt.subplots(3, 3, figsize=(13, 8), sharex=True)
     for ax, item in zip(axes.flat, items):
-        s = daily[daily["food_item_name"] == item].set_index("date")["quantity"]
+        s = daily[daily["item_name"] == item].set_index("date")["quantity"]
         ax.plot(s.index, s.rolling(7).mean(), color=BLUE, linewidth=1.5)
         ax.set_title(item, fontsize=10)
         ax.tick_params(axis="x", rotation=45, labelsize=8)
@@ -171,10 +171,10 @@ def plot_actual_vs_predicted(test: pd.DataFrame, model_name: str, out_dir=config
     ax.legend(frameon=False)
     p1 = save(fig, "12_actual_vs_predicted_scatter", out_dir)
 
-    items = test.groupby("food_item_name")["quantity"].sum().sort_values(ascending=False).index
+    items = test.groupby("item_name")["quantity"].sum().sort_values(ascending=False).index
     fig, axes = plt.subplots(3, 3, figsize=(13, 8), sharex=True)
     for ax, item in zip(axes.flat, items):
-        g = test[test["food_item_name"] == item].sort_values("date")
+        g = test[test["item_name"] == item].sort_values("date")
         ax.plot(g["date"], g["quantity"], color=BLUE, linewidth=1.5, label="Actual")
         ax.plot(g["date"], g["predicted"], color=ORANGE, linewidth=1.5, linestyle="--", label="Predicted")
         ax.set_title(item, fontsize=10)
@@ -233,18 +233,18 @@ def plot_history_vs_forecast(daily: pd.DataFrame, prediction: dict, days: int = 
 
 
 def plot_item_forecast_bars(prediction: dict, out_dir=config.FIGURES_DIR) -> str:
-    rows = [p for p in prediction["predictions"] if p["predicted_quantity"] is not None]
-    df = pd.DataFrame(rows).sort_values("predicted_quantity")
+    rows = [p for p in prediction["predictions"] if p["predicted_next_day_quantity"] is not None]
+    df = pd.DataFrame(rows).sort_values("predicted_next_day_quantity")
     y = np.arange(len(df))
     fig, ax = plt.subplots(figsize=(9, 5.5))
     ax.barh(y - 0.2, df["same_weekday_avg"], height=0.38, color=HISTORY_COLOR,
             label="Historical: same-weekday avg (last 4 wks)")
-    ax.barh(y + 0.2, df["predicted_quantity"], height=0.38, color=FORECAST_COLOR, hatch="//",
+    ax.barh(y + 0.2, df["predicted_next_day_quantity"], height=0.38, color=FORECAST_COLOR, hatch="//",
             edgecolor="white", label="Predicted (next day)")
-    for yi, v in zip(y, df["predicted_quantity"]):
+    for yi, v in zip(y, df["predicted_next_day_quantity"]):
         ax.text(v, yi + 0.2, f" {v}", va="center", color=INK, fontsize=9)
     ax.set_yticks(y)
-    ax.set_yticklabels(df["food_item_name"])
+    ax.set_yticklabels(df["item_name"])
     ax.grid(axis="y", visible=False)
     ax.set(title=f"Item-wise historical vs predicted demand - {prediction['prediction_date']}",
            xlabel="Quantity")

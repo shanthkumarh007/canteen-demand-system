@@ -43,7 +43,7 @@ def test_training_run_compares_all_models(trained):
     out, result = trained
     comp = result["comparison"]
     assert set(comp["model"]) == set(models.MODEL_NAMES)
-    assert result["metadata"]["model_name"] == comp.sort_values("MAE").iloc[0]["model"]
+    assert result["metadata"]["model_name"] == comp.sort_values("CV_MAE_mean").iloc[0]["model"]  # chosen on validation
     assert (out / "model.joblib").exists()
     meta = json.loads((out / "meta.json").read_text())
     assert meta["data_is_synthetic"] is True

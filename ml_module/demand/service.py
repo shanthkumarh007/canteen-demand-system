@@ -1,9 +1,19 @@
-"""Stable public API for the backend (Member 2).
+"""Public API for the Flask + MongoDB backend.
 
-The backend only needs these three functions. They take a pandas DataFrame
-of order lines (one row per order line, columns = config.REQUIRED_COLUMNS),
-e.g. straight from a MySQL query, and return JSON-serialisable dicts.
-There is deliberately no Flask dependency here.
+The ML module never connects to a database. The backend reads its MongoDB
+collections with PyMongo, turns them into DataFrames with the helpers below,
+and calls:
+
+    train_from_dataframe(df, menu)   retrain + save the model (e.g. weekly)
+    predict_next_day(df, menu)       item-wise next-day forecast (JSON-ready)
+    get_analytics(df, menu)          historical demand statistics
+    model_info()                     saved model's name, training range, metrics
+
+``df``   one row per order line, built by build_orders_dataframe(orders, order_items)
+``menu`` `menu_items` documents or normalize_menu(...) output (optional but
+         recommended: names, categories, which items are available, new items)
+
+Every result is JSON-serialisable (plain str / int / float / bool / list / dict).
 """
 from __future__ import annotations
 
@@ -12,33 +22,39 @@ from pathlib import Path
 import pandas as pd
 
 from demand import config, eda
+from demand.mongo_input import build_orders_dataframe, normalize_menu
 from demand.predict import load_model, predict_from_daily
 from demand.preprocessing import preprocess
 from demand.train import run_training
 
-__all__ = ["train_from_dataframe", "predict_next_day", "get_analytics", "model_info"]
+__all__ = ["train_from_dataframe", "predict_next_day", "get_analytics", "model_info",
+           "build_orders_dataframe", "normalize_menu"]
 
 
-def train_from_dataframe(orders_df: pd.DataFrame, make_plots: bool = False,
+def train_from_dataframe(orders_df: pd.DataFrame, menu=None, as_of=None, make_plots: bool = False,
                          model_path: Path = config.MODEL_PATH) -> dict:
-    """Retrain on the latest order history; returns model metadata + metrics."""
-    result = run_training(orders_df, make_plots=make_plots, model_path=model_path,
+    """Retrain on the order history and save the best model; returns its metadata + metrics."""
+    result = run_training(orders_df, menu=menu, as_of=as_of, make_plots=make_plots, model_path=model_path,
                           metadata_path=Path(model_path).with_name("model_metadata.json"),
-                          verbose=False)
+                          verbose=False, daily_out=None)
     return result["metadata"]
 
 
-def predict_next_day(orders_df: pd.DataFrame, target_date=None,
+def predict_next_day(orders_df: pd.DataFrame, menu=None, target_date=None, as_of=None,
                      model_path: Path = config.MODEL_PATH) -> dict:
-    """Predicted quantity per food item for the next operating day (or target_date)."""
+    """Predicted quantity per available menu item for the next operating day (or target_date).
+
+    ``result["predictions"]`` is a list of records ready for
+    ``db.forecasts.insert_many(...)``.
+    """
     bundle = load_model(model_path)
-    _, daily, summary = preprocess(orders_df)
-    return predict_from_daily(daily, bundle, target_date, summary["data_is_synthetic"])
+    _, daily, summary = preprocess(orders_df, menu=menu, as_of=as_of)
+    return predict_from_daily(daily, bundle, target_date, summary["data_is_synthetic"], summary["_menu"])
 
 
-def get_analytics(orders_df: pd.DataFrame) -> dict:
+def get_analytics(orders_df: pd.DataFrame, menu=None, as_of=None) -> dict:
     """Historical demand analytics for the admin dashboard."""
-    clean, daily, summary = preprocess(orders_df)
+    clean, daily, summary = preprocess(orders_df, menu=menu, as_of=as_of)
     out = eda.compute_eda(clean, daily)
     out["data_is_synthetic"] = summary["data_is_synthetic"]
     recent = daily.copy()
@@ -50,5 +66,5 @@ def get_analytics(orders_df: pd.DataFrame) -> dict:
 
 
 def model_info(model_path: Path = config.MODEL_PATH) -> dict:
-    """Metadata of the currently saved model (name, metrics, training range)."""
+    """Metadata of the saved model: name, training range, validation/test metrics."""
     return load_model(model_path)["metadata"]
