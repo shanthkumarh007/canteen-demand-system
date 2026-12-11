@@ -43,7 +43,15 @@ def model_path():
 def generate_forecast(db, target_date=None) -> dict:
     """Predict per-item demand, store it in `forecasts` (replacing that day's), return it."""
     df, menu = load_inputs(db)
-    result = _ml().predict_next_day(df, menu=menu, target_date=target_date, model_path=model_path())
+    svc = _ml()
+    result = svc.predict_next_day(df, menu=menu, target_date=target_date, model_path=model_path())
+    trained_to = (svc.model_info(model_path()).get("training_data_range") or [None, None])[1]
+    if trained_to and result["prediction_date"] <= trained_to:
+        result["in_sample"] = True
+        result["warnings"].append(
+            f"The model was trained on sales up to {trained_to}, which includes {result['prediction_date']}. "
+            "A forecast made after the fact for that day looks better than a real one; "
+            "true accuracy comes from forecasts saved before the day.")
     now = utcnow()
     records = [{**r, "generated_at": now} for r in result["predictions"]]
     db.forecasts.delete_many({"prediction_date": result["prediction_date"]})

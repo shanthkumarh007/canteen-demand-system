@@ -44,6 +44,7 @@ def test_train_forecast_store_and_measure(client, admin_h, with_history):
         past -= timedelta(days=1)
     r = client.post("/api/admin/forecast", headers=admin_h, json={"target_date": past.isoformat()})
     assert r.status_code == 200
+    assert r.get_json()["in_sample"] is True and "after the fact" in r.get_json()["warnings"][-1]
     acc = client.get("/api/admin/forecast-accuracy", headers=admin_h).get_json()
     assert acc["compared"] > 0 and acc["overall"]["MAE"] >= 0 and acc["awaiting_actuals"] >= 11
 
