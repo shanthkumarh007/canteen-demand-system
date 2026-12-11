@@ -28,7 +28,8 @@ python3 -m venv .venv
 .venv/bin/python -m demand.predict             # 3. next-day prediction + report + charts
 .venv/bin/python -m demand.predict --date 2026-12-01
 .venv/bin/python -m demand.calendar_impact     # with vs without academic-calendar features
-.venv/bin/python -m pytest -q                  # 4. tests (43)
+.venv/bin/python -m demand.forecast_eval       # forecast vs actual (simulated live run, demo)
+.venv/bin/python -m pytest -q                  # 4. tests (49)
 ```
 
 `train` and `predict` read `data/raw/synthetic/` by default. `--data <folder>` points them at a folder holding `orders.csv`, `order_items.csv` and `menu_items.csv`, for example a `mongoexport --type=csv` of the real collections.
@@ -124,6 +125,12 @@ def retrain():
 @app.get("/api/admin/model-info")
 def model_info():
     return jsonify(service.model_info())
+
+@app.get("/api/admin/forecast-accuracy")   # stored forecasts vs what was really sold
+def forecast_accuracy():
+    df, menu = _load_inputs()
+    forecasts = list(db.forecasts.find({}, {"_id": 0}))
+    return jsonify(service.compare_forecasts_to_actuals(forecasts, df, menu=menu))
 ```
 
 | Function | Returns |
@@ -132,6 +139,7 @@ def model_info():
 | `get_analytics(df, menu=None, as_of=None)` | Totals, most and least popular items, weekday/weekend, category share, monthly totals, last 30 days |
 | `train_from_dataframe(df, menu=None, as_of=None)` | Retrains, saves `models/demand_model.joblib`, and returns metadata with metrics. Raises `DataValidationError` if there is too little history (about 90 operating days with full features, roughly 4 months) |
 | `model_info()` | The saved model's name, training range, validation and test metrics, and whether it was trained on synthetic data |
+| `compare_forecasts_to_actuals(forecasts, df, menu=None, as_of=None)` | How good the stored forecasts were: each forecast vs what was really sold that day (see below) |
 
 - **`as_of`** is "now" (default: the current time in Asia/Kolkata). Leave it out in the backend.
 - **Today's orders:** before `config.CLOSING_TIME` (18:00) today is unfinished, so its orders are ignored and the forecast uses history up to yesterday. From closing time on, today counts as a finished day and is used.
@@ -180,6 +188,39 @@ Quantities are always **non-negative whole numbers**.
 
 Fallback records have `is_fallback: true` and a line in `warnings`.
 
+### Forecast vs actual (real-world accuracy)
+
+Training measures accuracy on past data. `compare_forecasts_to_actuals` measures it on the forecasts the app **really made**: it takes the records stored in `forecasts` and compares each with what was sold that day.
+
+- **Which forecasts count:** only finished days (after closing time) are compared. Future days are counted as `awaiting_actuals`, and closed days as `skipped`.
+- **No sales:** if an item had no sales on an open day, it counts as **0 sold**.
+- **Re-runs:** if the forecast for a day was re-run, the last record is used.
+
+```json
+{
+  "compared": 187, "awaiting_actuals": 0, "skipped": 0, "date_range": ["2026-11-03", "2026-11-27"],
+  "overall": {"MAE": 12.7, "RMSE": 17.0, "WAPE": 0.233, "accuracy_pct": 76.7, "bias": -0.76,
+              "total_predicted": 10062, "total_actual": 10204,
+              "over_forecast_units": 1116, "under_forecast_units": 1258},
+  "by_item":   [{"item_name": "Dosa", "MAE": 24.6, "total_predicted": 1594, "total_actual": 1736, "...": "..."}],
+  "by_date":   [{"date": "2026-11-27", "total_predicted": 592, "total_actual": 656, "...": "..."}],
+  "by_method": [{"model_name": "Random Forest", "MAE": 12.9, "...": "..."}],
+  "rows":      [{"prediction_date": "2026-11-27", "item_name": "Tea", "predicted": 143, "actual": 177, "error": -34}]
+}
+```
+
+How to read the fields:
+
+| Field | Meaning |
+|---|---|
+| `accuracy_pct` | 100% − WAPE: the share of units forecast correctly |
+| `bias` | Average error per item-day. Above 0 means the forecasts are too high (risk of waste); below 0 means too low (risk of shortage) |
+| `over_forecast_units` / `under_forecast_units` | Total units over- or under-forecast: possible waste and possible shortage |
+
+**Demo:** `python -m demand.forecast_eval` simulates the live app on the synthetic data. It trains a temporary model on data before the last 20 operating days, forecasts each of those days one day ahead, compares, and writes `reports/forecast_vs_actual.json` and figure 18. Demo result: MAE 12.7, accuracy 77%, close to the training test MAE of 12.05.
+
+**This is synthetic data.** Real accuracy comes from running this endpoint after a few weeks of real forecasts.
+
 ## How it works
 
 | Stage | File | What it does |
@@ -193,6 +234,7 @@ Fallback records have `is_fallback: true` and a line in `warnings`.
 | Training | `train.py` | Chronological hold-out of the last 60 operating days. 5-fold expanding-window time-series CV on the training part, also used to tune the RF. The model with the lowest **validation (CV) MAE** is chosen; the hold-out test and a 4-block rolling backtest are reported as final checks. The chosen model is refit on all data and saved with **Joblib**. |
 | Prediction | `predict.py` | Builds features for the target date from earlier data only, applies the model or a fallback, rounds and clips to non-negative integers. |
 | Reports | `report.py`, `visualize.py` | `prediction_report.md/.csv`, `latest_prediction.json`, figures 11–17. |
+| Forecast vs actual | `forecast_eval.py` | Stored forecasts compared with real sales: overall, per item, per day and per method. Writes figure 18. |
 
 ### Zero-sales days
 - **Inside an item's life,** an open day with no sales for an available item counts as **0 demand**. An item's life runs from its first sale to the last complete day.
@@ -283,6 +325,7 @@ What these results show:
   - `model_comparison.csv` / `.md` and `per_item_metrics.csv`
   - `test_predictions.csv` and the `feature_importance_*.csv` files
   - `latest_prediction.json` and `prediction_report.md` / `.csv`
+  - `forecast_vs_actual.json` (demo)
 - `reports/figures/`:
 
 | # | chart |
@@ -299,6 +342,7 @@ What these results show:
 | 15 | residual analysis |
 | 16 | history vs forecast |
 | 17 | item-wise historical vs predicted |
+| 18 | forecast vs actual, daily totals (demo) |
 
 In every forecast chart, history is drawn in blue and predictions in orange with dashed lines or hatching, labelled "Predicted".
 

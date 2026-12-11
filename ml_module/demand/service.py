@@ -8,6 +8,8 @@ and calls:
     predict_next_day(df, menu)       item-wise next-day forecast (JSON-ready)
     get_analytics(df, menu)          historical demand statistics
     model_info()                     saved model's name, training range, metrics
+    compare_forecasts_to_actuals(forecasts, df, menu)
+                                     stored forecasts vs what was really sold
 
 ``df``   one row per order line, built by build_orders_dataframe(orders, order_items)
 ``menu`` `menu_items` documents or normalize_menu(...) output (optional but
@@ -26,12 +28,14 @@ from pathlib import Path
 import pandas as pd
 
 from demand import config, eda
+from demand.forecast_eval import compare_forecasts_to_actuals
 from demand.mongo_input import DataValidationError, build_orders_dataframe, normalize_menu
 from demand.predict import ModelNotFoundError, load_model, predict_from_daily
 from demand.preprocessing import preprocess
 from demand.train import run_training
 
 __all__ = ["train_from_dataframe", "predict_next_day", "get_analytics", "model_info",
+           "compare_forecasts_to_actuals",
            "build_orders_dataframe", "normalize_menu", "DataValidationError", "ModelNotFoundError"]
 
 
