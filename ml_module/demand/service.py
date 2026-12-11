@@ -36,11 +36,19 @@ __all__ = ["train_from_dataframe", "predict_next_day", "get_analytics", "model_i
 
 
 def train_from_dataframe(orders_df: pd.DataFrame, menu=None, as_of=None, make_plots: bool = False,
-                         model_path: Path = config.MODEL_PATH) -> dict:
-    """Retrain on the order history and save the best model; returns its metadata + metrics."""
+                         model_path: Path = config.MODEL_PATH, reports_dir: Path | None = None) -> dict:
+    """Retrain on the order history and save the best model; returns its metadata + metrics.
+
+    Reports go to ``reports_dir`` (default: a ``reports`` folder next to the model's
+    ``models`` folder, i.e. ml_module/reports for the default model path).
+    """
+    model_path = Path(model_path)
+    if reports_dir is None:
+        reports_dir = (config.REPORTS_DIR if model_path.parent == config.MODELS_DIR
+                       else model_path.parent / "reports")
     result = run_training(orders_df, menu=menu, as_of=as_of, make_plots=make_plots, model_path=model_path,
-                          metadata_path=Path(model_path).with_name("model_metadata.json"),
-                          verbose=False, daily_out=None)
+                          metadata_path=model_path.with_name("model_metadata.json"),
+                          reports_dir=Path(reports_dir), verbose=False, daily_out=None)
     return result["metadata"]
 
 

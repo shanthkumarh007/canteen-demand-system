@@ -28,7 +28,7 @@ python3 -m venv .venv
 .venv/bin/python -m demand.predict             # 3. next-day prediction + report + charts
 .venv/bin/python -m demand.predict --date 2026-12-01
 .venv/bin/python -m demand.calendar_impact     # with vs without academic-calendar features
-.venv/bin/python -m pytest -q                  # 4. tests (42)
+.venv/bin/python -m pytest -q                  # 4. tests (43)
 ```
 
 `train` and `predict` read `data/raw/synthetic/` by default. `--data <folder>` points them at a folder holding `orders.csv`, `order_items.csv` and `menu_items.csv`, for example a `mongoexport --type=csv` of the real collections.

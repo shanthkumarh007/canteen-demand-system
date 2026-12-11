@@ -1,73 +1,90 @@
 {
   "date_range": [
-    "2026-06-20",
-    "2026-06-27"
+    "2025-06-02",
+    "2026-11-27"
   ],
-  "operating_days": 7,
-  "total_orders": 340,
-  "total_order_lines": 602,
-  "total_quantity_sold": 958,
-  "total_revenue": 35082.0,
-  "average_daily_demand": 136.86,
+  "operating_days": 450,
+  "total_orders": 69528,
+  "total_order_lines": 124754,
+  "total_quantity_sold": 205720,
+  "total_revenue": 7260943.0,
+  "average_daily_demand": 457.16,
   "most_popular_items": {
-    "Tea": 176,
-    "Dosa": 160,
-    "Coffee": 141
+    "Tea": 49504,
+    "Dosa": 34026,
+    "Coffee": 28591
   },
   "least_popular_items": {
-    "Poori": 59,
-    "Sandwich": 58,
-    "Pav Bhaji": 32
+    "Poori": 13617,
+    "Sandwich": 11700,
+    "Pav Bhaji": 180
   },
   "item_total_quantity": {
-    "Tea": 176,
-    "Dosa": 160,
-    "Coffee": 141,
-    "Idli": 107,
-    "Biryani": 87,
-    "Juice": 72,
-    "Fried Rice": 66,
-    "Poori": 59,
-    "Sandwich": 58,
-    "Pav Bhaji": 32
+    "Tea": 49504,
+    "Dosa": 34026,
+    "Coffee": 28591,
+    "Idli": 20480,
+    "Biryani": 19856,
+    "Fried Rice": 14047,
+    "Juice": 13719,
+    "Poori": 13617,
+    "Sandwich": 11700,
+    "Pav Bhaji": 180
   },
   "item_average_daily_demand": {
-    "Tea": 25.14,
-    "Dosa": 22.86,
-    "Coffee": 20.14,
-    "Idli": 15.29,
-    "Biryani": 12.43,
-    "Juice": 10.29,
-    "Fried Rice": 9.43,
-    "Poori": 8.43,
-    "Sandwich": 8.29,
-    "Pav Bhaji": 4.57
+    "Tea": 110.01,
+    "Dosa": 75.61,
+    "Coffee": 63.54,
+    "Idli": 45.51,
+    "Biryani": 44.12,
+    "Fried Rice": 31.22,
+    "Juice": 30.49,
+    "Poori": 30.26,
+    "Sandwich": 26.0,
+    "Pav Bhaji": 22.5
   },
   "category_quantity": {
-    "Beverages": 389,
-    "Breakfast": 326,
-    "Meals": 153,
-    "Snacks": 90
+    "Beverages": 91814,
+    "Breakfast": 68123,
+    "Meals": 33903,
+    "Snacks": 11880
   },
   "category_share_pct": {
-    "Beverages": 40.61,
-    "Breakfast": 34.03,
-    "Meals": 15.97,
-    "Snacks": 9.39
+    "Beverages": 44.63,
+    "Breakfast": 33.11,
+    "Meals": 16.48,
+    "Snacks": 5.77
   },
   "weekday_avg_daily_demand": {
-    "Mon": 122.0,
-    "Tue": 170.0,
-    "Wed": 156.0,
-    "Thu": 152.0,
-    "Fri": 150.0,
-    "Sat": 104.0
+    "Mon": 473.04,
+    "Tue": 468.41,
+    "Wed": 472.05,
+    "Thu": 488.51,
+    "Fri": 530.04,
+    "Sat": 309.91
   },
   "weekday_vs_weekend_avg": {
-    "weekday": 150.0,
-    "weekend": 104.0
+    "weekday": 486.61,
+    "weekend": 309.91
   },
   "monthly_total_quantity": {
-    "2026-06": 958
+    "2025-06": 12246,
+    "2025-07": 13319,
+    "2025-08": 11896,
+    "2025-09": 12791,
+    "2025-10": 10613,
+    "2025-11": 11686,
+    "2025-12": 10627,
+    "2026-01": 12778,
+    "2026-02": 11698,
+    "2026-03": 12522,
+    "2026-04": 12307,
+    "2026-05": 10046,
+    "2026-06": 4143,
+    "2026-07": 12218,
+    "2026-08": 12177,
+    "2026-09": 12259,
+    "2026-10": 11668,
+    "2026-11": 10726
   }
 }

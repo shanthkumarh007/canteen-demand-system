@@ -1,6 +1,6 @@
 {
   "model_name": "Random Forest",
-  "trained_at": "2026-12-09T23:45:38",
+  "trained_at": "2026-12-11T20:29:17",
   "data_is_synthetic": true,
   "training_data_range": [
     "2025-06-18",

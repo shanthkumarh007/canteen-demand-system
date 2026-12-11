@@ -4,10 +4,10 @@
 
 
 - Prediction date: **2026-11-28** (academic period: regular)
-- Model: **Random Forest** (trained 2026-12-09T23:45:38)
+- Model: **Random Forest** (trained 2026-12-11T20:29:17)
 - Validation MAE: 12.9546 | Metrics were computed on SYNTHETIC demo data and are NOT real-world accuracy.
 - History used up to: 2026-11-27
-- Generated: 2026-12-11T20:27:47
+- Generated: 2026-12-11T20:29:19
 
 ## Part A - Historical observations (recorded sales, last 4 weeks to 2026-11-27)
 

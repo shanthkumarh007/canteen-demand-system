@@ -4,11 +4,11 @@
   "academic_period": "regular",
   "academic_event": null,
   "history_end_date": "2026-11-27",
-  "generated_at": "2026-12-11T20:27:47",
+  "generated_at": "2026-12-11T20:29:19",
   "data_is_synthetic": true,
   "model_info": {
     "model_name": "Random Forest",
-    "trained_at": "2026-12-09T23:45:38",
+    "trained_at": "2026-12-11T20:29:17",
     "trained_on_synthetic_data": true,
     "training_data_range": [
       "2025-06-18",

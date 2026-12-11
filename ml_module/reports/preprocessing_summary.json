@@ -1,39 +1,43 @@
 {
-  "rows_in": 636,
-  "orphan_lines_removed": 0,
-  "invalid_dates_removed": 0,
+  "rows_in": 132754,
+  "orphan_lines_removed": 66,
+  "invalid_dates_removed": 15,
   "incomplete_day_rows_removed": 0,
-  "as_of_date": "2026-06-28",
-  "complete_through_date": "2026-06-27",
+  "as_of_date": "2026-12-11",
+  "complete_through_date": "2026-12-11",
   "missing_menu_item_id_removed": 0,
   "missing_values_filled": {
-    "item_name": 1,
-    "category": 0
+    "item_name": 264,
+    "category": 265
   },
-  "duplicate_records_removed": 0,
-  "missing_quantity_removed": 1,
-  "invalid_quantity_removed": 0,
+  "duplicate_records_removed": 397,
+  "missing_quantity_removed": 132,
+  "invalid_quantity_removed": 132,
   "outlier_lines_flagged": 0,
   "status_counts": {
-    "delivered": 543,
-    "cancelled": 33,
-    "in_preparation": 25,
-    "pending": 22,
-    "ready": 12
+    "delivered": 124705,
+    "cancelled": 7258,
+    "in_preparation": 27,
+    "pending": 13,
+    "ready": 9
   },
-  "cancelled_removed": 33,
+  "cancelled_removed": 7258,
   "unknown_status_removed": 0,
-  "rows_out": 602,
-  "orders_out": 340,
+  "rows_out": 124754,
+  "orders_out": 69528,
   "date_range": [
-    "2026-06-20",
-    "2026-06-27"
+    "2025-06-02",
+    "2026-11-27"
   ],
   "n_items": 10,
   "data_is_synthetic": true,
   "assume_complete_period": true,
-  "operating_days": 7,
-  "daily_rows": 70,
+  "operating_days": 450,
+  "daily_rows": 4058,
   "zero_demand_days_filled": 0,
-  "unknown_demand_days": 0
+  "unknown_demand_days": 0,
+  "menu_items": 11,
+  "menu_items_without_history": [
+    "6295a6d1055ae96f9d037759"
+  ]
 }

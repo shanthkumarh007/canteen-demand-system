@@ -11,8 +11,8 @@ category,0.02362
 lag_7,0.01165
 day_of_month,0.01039
 month,0.00879
-break_share_last_7,-0.0
-is_semester_break,-0.0
 is_exam_period,-0.0
 exam_share_last_7,-0.0
+break_share_last_7,-0.0
+is_semester_break,-0.0
 lag_14,-0.036

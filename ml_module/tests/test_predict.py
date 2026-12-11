@@ -120,6 +120,16 @@ def test_stale_data_forecasts_day_after_data_with_warning(trained, small_orders,
     assert any("Latest complete order data is from 2026-06-27" in w for w in res["warnings"])
 
 
+def test_service_retrain_to_other_folder_leaves_real_reports_alone(small_orders, menu, tmp_path):
+    from demand import config
+    real = config.REPORTS_DIR / "model_comparison.csv"
+    before = real.stat().st_mtime if real.exists() else None
+    service.train_from_dataframe(small_orders.sample(50, random_state=1), menu=menu, as_of=AS_OF,
+                                 model_path=tmp_path / "m.joblib")
+    assert (tmp_path / "reports" / "model_comparison.csv").exists()
+    assert (real.stat().st_mtime if real.exists() else None) == before
+
+
 def test_service_exports_error_types(small_orders, tmp_path):
     with pytest.raises(service.ModelNotFoundError):
         service.predict_next_day(small_orders, model_path=tmp_path / "none.joblib")
