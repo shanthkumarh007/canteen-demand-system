@@ -17,3 +17,20 @@ describe("App", () => {
     expect(screen.getByRole("link", { name: /create a student account/i })).toBeInTheDocument();
   });
 });
+
+describe("Login demo accounts", () => {
+  it("fills the form when a demo account is clicked", async () => {
+    const { fireEvent } = await import("@testing-library/react");
+    localStorage.clear();
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <AuthProvider><CartProvider><App /></CartProvider></AuthProvider>
+      </MemoryRouter>
+    );
+    fireEvent.click(await screen.findByRole("button", { name: /demo admin/i }));
+    expect(screen.getByLabelText("Email")).toHaveValue("admin@canteen.local");
+    expect(screen.getByLabelText("Password")).toHaveValue("admin123");
+    fireEvent.click(screen.getByRole("button", { name: /demo student/i }));
+    expect(screen.getByLabelText("Email")).toHaveValue("student@canteen.local");
+  });
+});

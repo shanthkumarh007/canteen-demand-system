@@ -29,12 +29,12 @@ You need Node 18 or newer, and the backend running on `http://127.0.0.1:5001` (s
 cd frontend
 npm install
 npm run dev        # http://localhost:5173  (/api is proxied to the backend)
-npm test           # 6 tests (Vitest)
+npm test           # 7 tests (Vitest)
 npm run build      # production build in dist/
 ```
 
 - **Backend at another address:** start with `VITE_API_PROXY=http://host:port npm run dev`.
-- **Demo logins:** these come from the backend seed script.
+- **Demo logins:** these come from the backend seed script. In development (`npm run dev`), the login page has **Demo admin** and **Demo student** buttons that fill them in. A production build (`npm run build`) leaves them out unless you build with `VITE_SHOW_DEMO_LOGINS=true`, for example for a viva demo.
 
 | Role | Email | Password |
 |---|---|---|
