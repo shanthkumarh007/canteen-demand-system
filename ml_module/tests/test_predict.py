@@ -94,3 +94,35 @@ def test_analytics_and_model_info(trained, small_orders, menu):
 
 def test_demo_menu_ids_look_like_object_ids():
     assert len(menu_item_id(1)) == 24 and int(menu_item_id(1), 16) >= 0
+
+
+# ---- "today" handling: closing time and default prediction date (data ends Sat 2026-06-27)
+
+def test_evening_run_uses_today_and_predicts_tomorrow(trained, small_orders, menu):
+    out, _ = trained
+    res = service.predict_next_day(small_orders, menu=menu, as_of="2026-06-26 20:00",  # Fri, after closing
+                                   model_path=out / "model.joblib")
+    assert res["history_end_date"] == "2026-06-26" and res["prediction_date"] == "2026-06-27"
+
+
+def test_midday_run_ignores_today_but_still_predicts_tomorrow(trained, small_orders, menu):
+    out, _ = trained
+    res = service.predict_next_day(small_orders, menu=menu, as_of="2026-06-26 11:00",  # Fri, canteen open
+                                   model_path=out / "model.joblib")
+    assert res["history_end_date"] == "2026-06-25" and res["prediction_date"] == "2026-06-27"
+
+
+def test_stale_data_forecasts_day_after_data_with_warning(trained, small_orders, menu):
+    out, _ = trained
+    res = service.predict_next_day(small_orders, menu=menu, as_of="2026-07-20",
+                                   model_path=out / "model.joblib")
+    assert res["prediction_date"] == "2026-06-29"
+    assert any("Latest complete order data is from 2026-06-27" in w for w in res["warnings"])
+
+
+def test_service_exports_error_types(small_orders, tmp_path):
+    with pytest.raises(service.ModelNotFoundError):
+        service.predict_next_day(small_orders, model_path=tmp_path / "none.joblib")
+    with pytest.raises(service.DataValidationError):
+        one_week = small_orders[small_orders["created_at"].astype(str).str.startswith("2026-06-2")]
+        service.train_from_dataframe(one_week, as_of=AS_OF, model_path=tmp_path / "m.joblib")

@@ -4,7 +4,7 @@ import pytest
 from demand.data_generator import generate_collections
 from demand.mongo_input import build_orders_dataframe, normalize_menu
 
-AS_OF = "2026-07-01"  # the small dataset ends 2026-06-27; nothing is "today"
+AS_OF = "2026-06-28"   # Sunday after the small dataset ends (Sat 2026-06-27)
 
 
 @pytest.fixture(scope="session")

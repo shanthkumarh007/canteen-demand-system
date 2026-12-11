@@ -28,7 +28,7 @@ python3 -m venv .venv
 .venv/bin/python -m demand.predict             # 3. next-day prediction + report + charts
 .venv/bin/python -m demand.predict --date 2026-12-01
 .venv/bin/python -m demand.calendar_impact     # with vs without academic-calendar features
-.venv/bin/python -m pytest -q                  # 4. tests (37)
+.venv/bin/python -m pytest -q                  # 4. tests (42)
 ```
 
 `train` and `predict` read `data/raw/synthetic/` by default. `--data <folder>` points them at a folder holding `orders.csv`, `order_items.csv` and `menu_items.csv`, for example a `mongoexport --type=csv` of the real collections.
@@ -84,7 +84,16 @@ Add the `ml_module/` folder to `PYTHONPATH`, or put it next to the backend, then
 ```python
 from flask import jsonify
 from demand import service
-from demand.service import build_orders_dataframe, normalize_menu
+from demand.service import (DataValidationError, ModelNotFoundError,
+                            build_orders_dataframe, normalize_menu)
+
+@app.errorhandler(DataValidationError)   # bad input or too little history to train
+def _bad_data(e):
+    return jsonify({"error": str(e)}), 400
+
+@app.errorhandler(ModelNotFoundError)    # no trained model yet: call /api/admin/retrain first
+def _no_model(e):
+    return jsonify({"error": str(e)}), 503
 
 def _load_inputs():
     orders = list(db.orders.find({}, {"_id": 1, "status": 1, "created_at": 1, "total_amount": 1}))
@@ -119,13 +128,16 @@ def model_info():
 
 | Function | Returns |
 |---|---|
-| `predict_next_day(df, menu=None, target_date=None, as_of=None)` | The forecast (below). The default date is the next operating day after the last complete day of data |
+| `predict_next_day(df, menu=None, target_date=None, as_of=None)` | The forecast (below). The default date is **tomorrow**: the next operating day after today |
 | `get_analytics(df, menu=None, as_of=None)` | Totals, most and least popular items, weekday/weekend, category share, monthly totals, last 30 days |
 | `train_from_dataframe(df, menu=None, as_of=None)` | Retrains, saves `models/demand_model.joblib`, and returns metadata with metrics. Raises `DataValidationError` if there is too little history (about 90 operating days with full features, roughly 4 months) |
 | `model_info()` | The saved model's name, training range, validation and test metrics, and whether it was trained on synthetic data |
 
-- **`as_of`** is "now" (default: the current time in Asia/Kolkata). Orders from that day onward are ignored, because **the current day is not finished**.
-- **Forecasting tomorrow mid-day:** to forecast tomorrow while today is still running, pass `target_date=<tomorrow>`. The model then uses history up to yesterday.
+- **`as_of`** is "now" (default: the current time in Asia/Kolkata). Leave it out in the backend.
+- **Today's orders:** before `config.CLOSING_TIME` (18:00) today is unfinished, so its orders are ignored and the forecast uses history up to yesterday. From closing time on, today counts as a finished day and is used.
+- **Prediction date:** with no `target_date`, the forecast is always for tomorrow, morning or evening (a Sunday or holiday is skipped). Run on Friday, it forecasts Saturday.
+- **Stale data:** if the newest orders are more than `config.MAX_DATA_GAP_DAYS` (7) days old, the forecast is for the day after the data, with a warning. This is what happens with the demo data.
+- **Errors:** `DataValidationError` (bad input, too little history) and `ModelNotFoundError` (no model trained yet) can be imported from `demand.service`. The Flask example above turns them into 400 and 503 responses.
 
 ### Prediction output
 

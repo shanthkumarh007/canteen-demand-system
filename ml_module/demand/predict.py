@@ -56,8 +56,31 @@ FALLBACK_RECENT = "Fallback - recent average"
 FALLBACK_CATEGORY = "Fallback - category average"
 
 
+def default_target_date(last_date, as_of_date=None) -> tuple[pd.Timestamp, str | None]:
+    """Default prediction date and an optional warning.
+
+    Normally the next operating day after "today" (``as_of_date``): run on
+    Friday, morning or evening, it forecasts Saturday. If the newest data is
+    more than config.MAX_DATA_GAP_DAYS older than today, the data is stale and
+    the forecast is for the next operating day after the data instead.
+    """
+    last_date = pd.Timestamp(last_date).normalize()
+    if as_of_date is None:
+        return next_operating_day(last_date), None
+    today = pd.Timestamp(as_of_date).normalize()
+    gap = (today - last_date).days
+    if 0 <= gap <= config.MAX_DATA_GAP_DAYS:
+        return next_operating_day(today), None
+    if gap > config.MAX_DATA_GAP_DAYS:
+        return next_operating_day(last_date), (
+            f"Latest complete order data is from {last_date:%Y-%m-%d}, {gap} days before "
+            f"{today:%Y-%m-%d}; forecasting the day after the data instead of tomorrow.")
+    return next_operating_day(last_date), None
+
+
 def predict_from_daily(daily: pd.DataFrame, bundle: dict, target_date=None,
-                       data_is_synthetic: bool = False, menu: pd.DataFrame | None = None) -> dict:
+                       data_is_synthetic: bool = False, menu: pd.DataFrame | None = None,
+                       as_of_date=None) -> dict:
     """Core prediction on an already-preprocessed daily demand table.
 
     Items predicted: the AVAILABLE items of ``menu`` (the live catalogue) when
@@ -71,11 +94,16 @@ def predict_from_daily(daily: pd.DataFrame, bundle: dict, target_date=None,
     daily = daily.copy()
     daily["date"] = pd.to_datetime(daily["date"])
     last_date = daily["date"].max()
-    target = next_operating_day(last_date) if target_date is None else pd.Timestamp(target_date).normalize()
+    warnings: list[str] = []
+    if target_date is None:
+        target, stale = default_target_date(last_date, as_of_date)
+        if stale:
+            warnings.append(stale)
+    else:
+        target = pd.Timestamp(target_date).normalize()
     hist = daily[daily["date"] < target]
     model, meta = bundle["model"], bundle.get("metadata", {})
     model_name = meta.get("model_name", type(model).__name__)
-    warnings: list[str] = []
     if target.dayofweek in config.CLOSED_WEEKDAYS:
         warnings.append(f"{target:%Y-%m-%d} is a normally closed day; prediction may be unreliable.")
     cal = academic_calendar.load_calendar()
@@ -187,7 +215,8 @@ def predict_next_day(source: OrdersSource = config.SYNTHETIC_DIR, target_date=No
     """Load the model, preprocess the orders and predict each menu item's demand."""
     bundle = load_model(model_path)
     _, daily, summary = preprocess(source, menu=menu, as_of=as_of)
-    return predict_from_daily(daily, bundle, target_date, summary["data_is_synthetic"], summary["_menu"])
+    return predict_from_daily(daily, bundle, target_date, summary["data_is_synthetic"], summary["_menu"],
+                              summary["as_of_date"])
 
 
 def main(argv=None):
@@ -201,7 +230,8 @@ def main(argv=None):
 
     bundle = load_model()
     _, daily, summary = preprocess(args.data)
-    result = predict_from_daily(daily, bundle, args.date, summary["data_is_synthetic"], summary["_menu"])
+    result = predict_from_daily(daily, bundle, args.date, summary["data_is_synthetic"], summary["_menu"],
+                                summary["as_of_date"])
     paths = report.write_prediction_report(result, daily)
     if not args.no_plots:
         viz.plot_history_vs_forecast(daily[pd.to_datetime(daily["date"]) < result["prediction_date"]], result)

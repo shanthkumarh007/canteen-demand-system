@@ -24,7 +24,8 @@ OrdersSource = Union[str, Path, pd.DataFrame]
 OUTLIER_LINE_QTY = 20  # an order line above this is flagged (not removed)
 
 __all__ = ["DataValidationError", "OrdersSource", "load_orders", "clean_orders", "aggregate_daily",
-           "operating_days", "preprocess", "save_summary", "local_dates", "today_local"]
+           "operating_days", "preprocess", "save_summary", "local_dates", "today_local",
+           "first_incomplete_day"]
 
 
 def load_orders(source: OrdersSource) -> tuple[pd.DataFrame, Optional[pd.DataFrame]]:
@@ -44,7 +45,32 @@ def load_orders(source: OrdersSource) -> tuple[pd.DataFrame, Optional[pd.DataFra
 
 
 def today_local() -> pd.Timestamp:
-    return pd.Timestamp.now(tz=config.LOCAL_TIMEZONE).tz_localize(None).normalize()
+    return now_local().normalize()
+
+
+def now_local() -> pd.Timestamp:
+    return pd.Timestamp.now(tz=config.LOCAL_TIMEZONE).tz_localize(None)
+
+
+def _as_of_moment(as_of=None) -> pd.Timestamp:
+    """``as_of`` as a naive local timestamp (default: now). Tz-aware values are converted."""
+    if as_of is None:
+        return now_local()
+    ts = pd.Timestamp(as_of)
+    if ts.tzinfo is not None:
+        ts = ts.tz_convert(config.LOCAL_TIMEZONE).tz_localize(None)
+    return ts
+
+
+def first_incomplete_day(as_of=None) -> pd.Timestamp:
+    """First local day whose orders are NOT used: today before closing time, tomorrow after it.
+
+    A bare date (``"2026-07-01"``) means midnight, so that whole day is excluded.
+    """
+    moment = _as_of_moment(as_of)
+    day = moment.normalize()
+    closing = pd.Timedelta(config.CLOSING_TIME + ":00")
+    return day + pd.Timedelta(days=1) if moment - day >= closing else day
 
 
 def local_dates(created_at: pd.Series) -> pd.Series:
@@ -82,7 +108,8 @@ def clean_orders(df: pd.DataFrame, menu: Optional[pd.DataFrame] = None,
     """Return (clean demand order lines, summary of what was removed).
 
     ``as_of``: the moment the data was read (default: now, local time). Orders
-    on that day or later are dropped, because the day is not finished yet.
+    on that day or later are dropped, because the day is not finished yet;
+    after config.CLOSING_TIME the day counts as finished and is kept.
     """
     missing = [c for c in config.REQUIRED_COLUMNS if c not in df.columns]
     if missing:
@@ -109,10 +136,11 @@ def clean_orders(df: pd.DataFrame, menu: Optional[pd.DataFrame] = None,
     df["order_date"] = df["created_at"].dt.normalize()
 
     # --- incomplete current day (and any future-dated rows)
-    cutoff = today_local() if as_of is None else pd.Timestamp(as_of).normalize()
+    cutoff = first_incomplete_day(as_of)
     incomplete = df["order_date"] >= cutoff
     summary["incomplete_day_rows_removed"] = int(incomplete.sum())
-    summary["as_of_date"] = cutoff.strftime("%Y-%m-%d")
+    summary["as_of_date"] = _as_of_moment(as_of).strftime("%Y-%m-%d")
+    summary["complete_through_date"] = (cutoff - pd.Timedelta(days=1)).strftime("%Y-%m-%d")
     df = df[~incomplete]
 
     # --- item id must exist

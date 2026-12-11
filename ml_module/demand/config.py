@@ -44,6 +44,14 @@ NAIVE_DATETIME_TZ = "UTC"
 # Canteen is closed on these weekdays (Mon=0 ... Sun=6). Closed days are
 # removed from the time series instead of being counted as zero demand.
 CLOSED_WEEKDAYS = {6}
+# Time the canteen stops taking orders (local time, "HH:MM"). Before it, today's
+# orders are an incomplete day and are ignored; from it on, today counts as a
+# finished day. So an evening forecast uses today's sales and predicts tomorrow.
+CLOSING_TIME = "18:00"
+# The default prediction date is the next operating day after "today" (the as_of
+# date). If the newest order data is older than this many days, the data is
+# treated as stale and the forecast is for the day after the data instead.
+MAX_DATA_GAP_DAYS = 7
 # True when the data collection period is known to be complete, so an
 # operating day with no orders for an item really means zero sales.
 ASSUME_COMPLETE_PERIOD = True

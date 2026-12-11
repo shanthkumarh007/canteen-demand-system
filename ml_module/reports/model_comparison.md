@@ -1,9 +1,9 @@
 # Model comparison (SYNTHETIC data)
 
-Chronological hold-out: last 60 operating days (2026-09-12 to 2026-11-27). Selected by lowest validation (time-series CV) MAE: **Random Forest**.
+Chronological hold-out: last 60 operating days (2026-04-06 to 2026-06-13). Selected by lowest validation (time-series CV) MAE: **Baseline (7-day avg)**.
 
 | model | MAE | RMSE | R2 | WAPE | CV_MAE_mean | CV_MAE_std | Backtest_MAE_mean |
 |---|---|---|---|---|---|---|---|
-| Random Forest | 12.05 | 16.757 | 0.762 | 0.22 | 12.955 | 2.179 | 12.023 |
-| Linear Regression | 12.505 | 17.184 | 0.75 | 0.228 | 14.015 | 3.68 | 12.486 |
-| Baseline (7-day avg) | 14.643 | 20.007 | 0.66 | 0.268 | 14.088 | 1.23 | 14.643 |
+| Baseline (7-day avg) | 0.113 | 0.354 | -0.11 | 1.821 | 0.117 | 0.038 | 0.114 |
+| Random Forest | 0.156 | 0.342 | -0.037 | 2.505 | 0.143 | 0.052 | 0.18 |
+| Linear Regression | 0.078 | 0.341 | -0.033 | 1.25 | 0.214 | 0.152 | 0.133 |

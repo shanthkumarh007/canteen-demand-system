@@ -89,3 +89,12 @@ def test_generated_collections_preprocess(small_orders, menu):
     assert summary["duplicate_records_removed"] > 0 and summary["orphan_lines_removed"] > 0
     assert summary["menu_items_without_history"] == [m for m in menu["menu_item_id"]
                                                      if m not in set(daily["menu_item_id"])]
+
+
+def test_closing_time_decides_if_today_is_complete():
+    from demand.preprocessing import first_incomplete_day
+    assert first_incomplete_day("2026-03-04 12:00") == pd.Timestamp("2026-03-04")   # open: today excluded
+    assert first_incomplete_day("2026-03-04 18:00") == pd.Timestamp("2026-03-05")   # closed: today kept
+    assert first_incomplete_day("2026-03-04") == pd.Timestamp("2026-03-04")         # bare date = midnight
+    # tz-aware "now" from a server in UTC: 13:00 UTC = 18:30 IST, after closing
+    assert first_incomplete_day(pd.Timestamp("2026-03-04 13:00", tz="UTC")) == pd.Timestamp("2026-03-05")

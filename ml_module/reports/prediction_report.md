@@ -7,7 +7,7 @@
 - Model: **Random Forest** (trained 2026-12-09T23:45:38)
 - Validation MAE: 12.9546 | Metrics were computed on SYNTHETIC demo data and are NOT real-world accuracy.
 - History used up to: 2026-11-27
-- Generated: 2026-12-09T23:45:40
+- Generated: 2026-12-11T20:27:47
 
 ## Part A - Historical observations (recorded sales, last 4 weeks to 2026-11-27)
 
@@ -52,5 +52,6 @@
 ### Warnings
 
 - DEMO RESULT: based on SYNTHETIC data (model trained on synthetic data); not real canteen performance.
+- Latest complete order data is from 2026-11-27, 14 days before 2026-12-11; forecasting the day after the data instead of tomorrow.
 - Masala Puri: new item with no sales history; used the median recent demand of other Snacks items.
 - Pav Bhaji: only 8 usable history days (< 14) or gaps; used its recent average instead of the model.

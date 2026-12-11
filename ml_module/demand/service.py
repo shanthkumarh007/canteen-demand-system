@@ -14,6 +14,10 @@ and calls:
          recommended: names, categories, which items are available, new items)
 
 Every result is JSON-serialisable (plain str / int / float / bool / list / dict).
+
+Errors the backend should catch and turn into a clear HTTP response:
+    DataValidationError  bad / empty input, or too little history to train (-> 400)
+    ModelNotFoundError   no trained model yet: run train_from_dataframe first (-> 503)
 """
 from __future__ import annotations
 
@@ -22,13 +26,13 @@ from pathlib import Path
 import pandas as pd
 
 from demand import config, eda
-from demand.mongo_input import build_orders_dataframe, normalize_menu
-from demand.predict import load_model, predict_from_daily
+from demand.mongo_input import DataValidationError, build_orders_dataframe, normalize_menu
+from demand.predict import ModelNotFoundError, load_model, predict_from_daily
 from demand.preprocessing import preprocess
 from demand.train import run_training
 
 __all__ = ["train_from_dataframe", "predict_next_day", "get_analytics", "model_info",
-           "build_orders_dataframe", "normalize_menu"]
+           "build_orders_dataframe", "normalize_menu", "DataValidationError", "ModelNotFoundError"]
 
 
 def train_from_dataframe(orders_df: pd.DataFrame, menu=None, as_of=None, make_plots: bool = False,
@@ -49,7 +53,8 @@ def predict_next_day(orders_df: pd.DataFrame, menu=None, target_date=None, as_of
     """
     bundle = load_model(model_path)
     _, daily, summary = preprocess(orders_df, menu=menu, as_of=as_of)
-    return predict_from_daily(daily, bundle, target_date, summary["data_is_synthetic"], summary["_menu"])
+    return predict_from_daily(daily, bundle, target_date, summary["data_is_synthetic"], summary["_menu"],
+                              summary["as_of_date"])
 
 
 def get_analytics(orders_df: pd.DataFrame, menu=None, as_of=None) -> dict:
