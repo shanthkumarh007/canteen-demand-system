@@ -25,7 +25,7 @@ export const DEMO_ACCOUNTS = [
   { label: "Demo admin", hint: "dashboard, forecast, kitchen", email: "admin@canteen.local", password: "admin123" },
   { label: "Demo student", hint: "menu, cart, my orders", email: "student@canteen.local", password: "student123" },
 ];
-const SHOW_DEMO = import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO_LOGINS === "true";
+export const SHOW_DEMO = import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO_LOGINS === "true";
 
 export default function Login() {
   const { login, user, isAdmin } = useAuth();

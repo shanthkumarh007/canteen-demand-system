@@ -34,3 +34,19 @@ describe("Login demo accounts", () => {
     expect(screen.getByLabelText("Email")).toHaveValue("student@canteen.local");
   });
 });
+
+describe("Register sample student", () => {
+  it("fills a new sample student", async () => {
+    const { fireEvent } = await import("@testing-library/react");
+    localStorage.clear();
+    render(
+      <MemoryRouter initialEntries={["/register"]}>
+        <AuthProvider><CartProvider><App /></CartProvider></AuthProvider>
+      </MemoryRouter>
+    );
+    fireEvent.click(await screen.findByRole("button", { name: /fill sample student/i }));
+    expect(screen.getByLabelText("Name").value).toMatch(/^Sample Student \d{4}$/);
+    expect(screen.getByLabelText("Email").value).toMatch(/^student\d{4}@canteen\.local$/);
+    expect(screen.getByLabelText(/Password/).value).toBe("student123");
+  });
+});

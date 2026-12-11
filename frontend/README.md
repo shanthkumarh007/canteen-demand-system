@@ -29,7 +29,7 @@ You need Node 18 or newer, and the backend running on `http://127.0.0.1:5001` (s
 cd frontend
 npm install
 npm run dev        # http://localhost:5173  (/api is proxied to the backend)
-npm test           # 7 tests (Vitest)
+npm test           # 8 tests (Vitest)
 npm run build      # production build in dist/
 ```
 
