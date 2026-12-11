@@ -16,3 +16,11 @@ __pycache__/
 # ML: regenerate locally with `python -m demand.train`
 ml_module/models/*.joblib
 ml_module/data/processed/
+
+# Backend: its trained model + training reports, local env
+backend/instance/
+backend/.env
+
+# Frontend
+node_modules/
+frontend/dist/

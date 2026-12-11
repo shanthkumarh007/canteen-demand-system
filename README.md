@@ -8,9 +8,19 @@ A college-canteen food ordering app with a machine-learning module that predicts
 
 | Folder | Owner | Contents |
 |---|---|---|
-| `frontend/` | Member 1 | Student and admin UI (HTML/CSS/JS), *to be added* |
-| `backend/` | Member 2 | Flask API + MongoDB, *to be added* |
+| `frontend/` | Member 1 | Student and admin UI (React + Vite), on the **`frontend`** branch. See [frontend/README.md](frontend/README.md) |
+| `backend/` | Member 2 | Flask API + MongoDB, on the **`backend`** branch |
 | `ml_module/` | Member 3 | Demand-forecasting module: preprocessing, EDA, Linear Regression / Random Forest / baseline, next-day prediction, reports. See [ml_module/README.md](ml_module/README.md) |
+
+## Branches
+
+| Branch | Contains |
+|---|---|
+| `main` | ML module |
+| `backend` | ML module + Flask/MongoDB backend |
+| `frontend` | ML module + React frontend (talks to the backend at `/api`) |
+
+To run the whole app, check out `backend` in one folder and `frontend` in another (or merge them), then follow `backend/README.md` and `frontend/README.md`.
 
 ## Quick start (ML module)
 
